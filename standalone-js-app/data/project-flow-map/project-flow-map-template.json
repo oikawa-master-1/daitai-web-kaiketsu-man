@@ -1,0 +1,127 @@
+{
+  "format": "project-flow-graph",
+  "schemaVersion": 1,
+  "project": {
+    "id": "sample-project",
+    "name": "Sample Project",
+    "description": "PJマップ用テンプレート。views ごとに見せたい導線を切り分けてください。"
+  },
+  "legend": {
+    "status_meaning": {
+      "confirmed": "コードや設定ファイルで確認できた事実",
+      "inferred": "命名や構造から推測した要素",
+      "doc_only": "設計書にはあるが接続確認前の要素"
+    }
+  },
+  "views": [
+    {
+      "id": "overview",
+      "name": "全体俯瞰",
+      "diagramKind": "flow",
+      "summary": "まずは主要な画面/API/データストアだけを置く view を作るのがおすすめです。",
+      "node_ids": [
+        "screen.top",
+        "api.public.list",
+        "batch.sync_master",
+        "entity.product",
+        "external.partner"
+      ]
+    },
+    {
+      "id": "user_purchase_flow",
+      "name": "購入導線",
+      "diagramKind": "sequence",
+      "summary": "1 view = 1導線に絞るとブラウザ幅が狭くても崩れにくくなります。",
+      "mermaid": "sequenceDiagram\n  actor User as User\n  participant Screen as Top Screen\n  participant Api as Public API\n  participant Batch as Batch\n  participant Product as Product Entity\n  User->>Screen: access\n  Screen->>Api: fetch list\n  Api-->>Screen: product data\n  Batch->>Product: sync",
+      "node_ids": [
+        "screen.top",
+        "api.public.list",
+        "entity.product",
+        "batch.sync_master"
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": "screen.top",
+      "label": "Top Screen",
+      "kind": "screen",
+      "group": "frontend",
+      "status": "confirmed",
+      "description": "ユーザーが最初に見る画面"
+    },
+    {
+      "id": "api.public.list",
+      "label": "Public Product API",
+      "kind": "backend_api",
+      "group": "backend",
+      "status": "confirmed",
+      "description": "商品一覧を返す API"
+    },
+    {
+      "id": "batch.sync_master",
+      "label": "Master Sync Batch",
+      "kind": "batch",
+      "group": "batch",
+      "status": "inferred",
+      "description": "外部から商品マスタを取り込む定期処理"
+    },
+    {
+      "id": "entity.product",
+      "label": "Product",
+      "kind": "entity",
+      "group": "domain",
+      "status": "confirmed",
+      "description": "商品エンティティ"
+    },
+    {
+      "id": "external.partner",
+      "label": "Partner Service",
+      "kind": "external",
+      "group": "external",
+      "status": "doc_only",
+      "description": "外部連携先"
+    }
+  ],
+  "edges": [
+    {
+      "from": "screen.top",
+      "to": "api.public.list",
+      "relation": "GET /products",
+      "status": "confirmed"
+    },
+    {
+      "from": "api.public.list",
+      "to": "entity.product",
+      "relation": "read",
+      "status": "confirmed"
+    },
+    {
+      "from": "batch.sync_master",
+      "to": "entity.product",
+      "relation": "write",
+      "status": "inferred"
+    },
+    {
+      "from": "external.partner",
+      "to": "batch.sync_master",
+      "relation": "master feed",
+      "status": "doc_only"
+    }
+  ],
+  "notes": [
+    {
+      "status": "confirmed",
+      "text": "長いフローは 1 view に詰め込まず、導線ごとに分割してください。"
+    },
+    {
+      "status": "inferred",
+      "text": "OpenAPI から生成する場合は operationId や path を node/edge metadata に保持しておくと追跡しやすくなります。"
+    }
+  ],
+  "source_refs": [
+    "openapi.yaml",
+    "src/routes/products.ts",
+    "docs/system-context.md"
+  ]
+}

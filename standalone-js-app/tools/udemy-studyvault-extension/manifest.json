@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "Udemy to StudyVault",
+  "version": "0.4.3",
+  "description": "Udemyの試験結果を画像付きStudyVault JSONとして書き出します。",
+  "permissions": [],
+  "host_permissions": [
+    "https://www.udemy.com/*",
+    "https://*.udemycdn.com/*",
+    "https://*.cloudfront.net/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.udemy.com/course/*/learn/quiz/*/result/*"
+      ],
+      "js": [
+        "parser.js",
+        "content.js"
+      ],
+      "css": [
+        "styles.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
