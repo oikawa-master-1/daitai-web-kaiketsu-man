@@ -534,14 +534,14 @@ flowchart LR
 
 ```bash
 node scripts/import-study-vault-udemy-json.js <入力JSON> \
-  --category="AWS SAA 完全攻略"
+  --category="AWS SAA"
 ```
 
 カテゴリ内の既存問題を検証済みJSONで置き換える場合:
 
 ```bash
 node scripts/import-study-vault-udemy-json.js <入力JSON> \
-  --category="AWS SAA 完全攻略" \
+  --category="AWS SAA" \
   --replace-category
 ```
 
