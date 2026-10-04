@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const DEFAULT_CATEGORY_NAME = 'AWS SAA 完全攻略';
+const DEFAULT_CATEGORY_NAME = 'AWS SAA';
 const DEFAULT_OUTPUT_PATH = path.join(__dirname, '..', 'knowledge-base', 'StudyVault', 'study-vault.json');
 
 function getOption(name) {
