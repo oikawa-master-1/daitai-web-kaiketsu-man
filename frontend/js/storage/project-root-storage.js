@@ -3,7 +3,7 @@ import { state } from '../state.js';
 import { loadHandle, saveHandle, verifyPermission } from './folder-handle-db.js';
 
 const PROJECT_ROOT_HANDLE_KEY = 'projectRootDirectoryHandle';
-const APP_DIRECTORY_NAME = 'standalone-js-app';
+const APP_DIRECTORY_NAME = 'frontend';
 
 function setProjectRootStatus(message, isError = false) {
     if (!dom.projectRootStatus) return;
@@ -42,7 +42,7 @@ function updateProjectRootButton() {
     }
 
     dom.projectRootConnectText.textContent = 'PJ一括接続';
-    dom.projectRootConnectBtn.title = 'standalone-js-app_v1 フォルダを一度だけ選択します';
+    dom.projectRootConnectBtn.title = 'daitai-web-kaiketsu-man フォルダを一度だけ選択します';
     setProjectRootStatus('未接続');
 }
 
@@ -104,7 +104,7 @@ export async function connectProjectRootStorage() {
         const handle = await window.showDirectoryPicker(options);
         if (!(await verifyPermission(handle, true))) return false;
         if (!(await isValidProjectRoot(handle))) {
-            setProjectRootStatus('standalone-js-app_v1 を選択してください', true);
+            setProjectRootStatus('daitai-web-kaiketsu-man を選択してください', true);
             return false;
         }
 

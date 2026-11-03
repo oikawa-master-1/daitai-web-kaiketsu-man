@@ -4,19 +4,21 @@ export const DEFAULT_AGENT_MD = `# AGENTS.md
 
 ## 根底ルール
 
-- このアプリはスタンドアロン前提。常駐サーバーや外部サービス起動を前提にしない。
+- 現行のHTML・CSS・JavaScriptは移行前実装として保持する。目標フロントエンドはTypeScript・React・Next.jsの静的exportとし、S3・CloudFrontへ配信する。
+- 将来APIが必要になった場合はPythonで実装する方針。現時点でAPIやSSRを必須とせず、移行・API・AWS公開が実装済みとは扱わない。
+- 技術選定と採用理由、構成変更の判断はfrontend/docs/decisions/README.mdを入口とする意思決定台帳へ都度記録する。現行配置はfrontend/docs/repository-map.mdに合わせ、現行と目標を区別する。既存データを保持し、保存方式を変える際は移行方法を記録する。
 - メモ機能と同じ考え方で、ユーザーが選択したフォルダへ File System Access API で直接 JSON / Markdown を読み書きする。
 - 「一時的に動く」より、ユーザーが日常運用で迷わない保存方式を優先する。
 - 既存データを勝手に捨てない。移行が必要な場合は、読み取れる旧データを新しい保存形式へ反映する導線を作る。
-- ユーザーが明示的に嫌がった方式を再提案しない。特にサーバー起動前提、保存先が曖昧な実装、ブラウザ保存への勝手な退避には注意する。
+- 保存先が曖昧な実装やブラウザ保存への勝手な退避を避ける。将来APIは必要性と保存境界を決めて導入する。
 
 ## 保存方式
 
-- メモは standalone-js-app/record/memo 配下の JSON を基本保存先とする。
-- カレンダーは standalone-js-app/record/calendar/YYYY.json の年単位 JSON を基本保存先とする。
-- StudyVaultは standalone-js-app/knowledge-base/StudyVault/study-vault.json を基本保存先とする。
+- メモは frontend/record/memo 配下の JSON を基本保存先とする。
+- カレンダーは frontend/record/calendar/YYYY.json の年単位 JSON を基本保存先とする。
+- StudyVaultは frontend/knowledge-base/StudyVault/study-vault.json を基本保存先とする。
 - AGENTタブはPJルート直下の AGENTS.md を基本保存先とする。暗黙ルールのファイルはこの1つに統一する。
-- 初回はPJルート standalone-js-app_v1 だけを1回接続する。接続後は IndexedDB にPJルートのフォルダハンドルを保存し、自動復元を試みる。
+- 初回はPJルート daitai-web-kaiketsu-man だけを1回接続する。接続後は IndexedDB にPJルートのフォルダハンドルを保存し、自動復元を試みる。
 - メモ、カレンダー、StudyVault、技術ブログ、AGENTなどは、PJルート配下の既定保存先へ自動接続する。機能ごとのフォルダ選択を要求しない。
 - ブラウザ再起動後も保存済みのPJルートハンドルを自動復元し、権限が切れた場合だけPJルートの再接続を1回要求する。
 - localStorage は旧データ救済やフォールバックに限定し、基本保存先として増やさない。
@@ -27,12 +29,12 @@ export const DEFAULT_AGENT_MD = `# AGENTS.md
 - ボタン名や状態表示は、現在どこに保存しているのか分かる文言にする。
 - カレンダーは作業時間から休憩時間を差し引いた実働時間を月合計に表示する。
 - カレンダーのメモは 200 文字まで保存できる。ただし月表示のセルは崩れないよう省略表示する。
-- StudyVaultは問題登録ホームとカテゴリ別の回答画面を分離する。カテゴリ別に問題文、4つの選択肢、各選択肢の補足説明、正解番号を登録し、回答確定後に色分けした判定と全選択肢の説明を表示する。
+- StudyVaultは問題登録ホームとカテゴリ別の回答画面を分離する。カテゴリ別に問題文、4〜6件の選択肢、各選択肢の補足説明、1件以上の正解、問題全体の説明を登録し、回答確定後に色分けした判定と全選択肢・問題全体の説明を表示する。複数正解の回答と取り込みデータにも対応する。
 - グループ機能はメモと備忘録で同じ操作感にする。色設定、重複検知、削除、並び替えを揃える。
 
 ## 過去にやり直しになった点
 
-- カレンダー保存をローカルサーバー前提にしたのは誤り。スタンドアロンアプリの意味が薄れるため採用しない。
+- カレンダーのローカル保存に不要なサーバーを必須化しない。将来のPython API採用とは区別する。
 - 「保存先を選択」だけを出して、実際の保存先がブラウザ内なのかファイルなのか曖昧にするのは避ける。
 - カレンダーの既存 5・6・7 月データは旧 localStorage に残っている可能性がある。年別 JSON へ移す導線を残す。
 - NaN時間NaN分 のような表示にならないよう、時間パースは不正値を 0 として扱う。
@@ -40,8 +42,8 @@ export const DEFAULT_AGENT_MD = `# AGENTS.md
 
 ## 実装時チェック
 
-- 変更後は node standalone-js-app/scripts/bundle-app.js を実行して app.js を更新する。
-- 生成後に node --check standalone-js-app/app.js を通す。
+- 移行前のJavaScriptを変更した後は node frontend/scripts/bundle-app.js を実行して app.js を更新する。
+- 生成後に node --check frontend/app.js を通す。
 - 画面要素を追加したら index.html、js/dom/refs.js、js/features/tabs.js、js/main.js、scripts/bundle-app.js の反映漏れを確認する。
 - ユーザーの未依頼の大きなリファクタや破壊的変更はしない。
 `;
