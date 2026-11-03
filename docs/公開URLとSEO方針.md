@@ -2,7 +2,7 @@
 
 作成日：2026-11-02。更新日：2026-11-03。対象：`daitai-web-kaiketsu-man`。CloudFront標準ドメインでβ公開する方針を決定しました。公開・ルーティング実装は未実施です。
 
-βでは`https://dxxxxxxxxxxxxx.cloudfront.net/`形式の標準URLを使い、独自ドメインは取得せず、利用状況を見て将来検討します。以下のパス案はβの標準ホスト名にも適用できる設計案です。公開・計測・独自ドメイン移行の課題と完了条件は[公開に向けた残課題](remaining-tasks.md)を正本とします。
+βでは`https://dxxxxxxxxxxxxx.cloudfront.net/`形式の標準URLを使い、独自ドメインは取得せず、利用状況を見て将来検討します。以下のパス案はβの標準ホスト名にも適用できる設計案です。公開・計測・独自ドメイン移行の課題と完了条件は[公開に向けた残課題](残課題.md)を正本とします。
 
 ## 1. SEOとSSOは別
 
@@ -61,5 +61,5 @@ SEOは検索エンジン最適化です。SSOはログインを統一する仕�
 
 - [Google：URL構造](https://developers.google.com/search/docs/crawling-indexing/url-structure)
 - [Google：クロールとインデックス](https://developers.google.com/search/docs/crawling-indexing)
-- [AWS公開構成案](aws-architecture-proposal.md)
-- [フォルダ構成・運用ルール](folder-operations.md)
+- [AWS公開構成案](AWS構成案.md)
+- [フォルダ構成・運用ルール](フォルダ構成と運用ルール.md)

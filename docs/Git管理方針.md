@@ -6,7 +6,7 @@
 ${PROJECT_ROOT}
 ```
 
-2026-11-03にアプリ配置を`frontend/`へ改名しました。[実在配置](repository-map.md)と[意思決定](decisions/README.md)を参照してください。
+2026-11-03にアプリ配置を`frontend/`へ改名しました。[実在配置](ファイル配置マップ.md)と[意思決定](decisions/技術選定一覧.md)を参照してください。
 
 GitHubリポジトリ:
 
@@ -74,7 +74,7 @@ GitHubにはアプリ本体・開発用ソース・設計ドキュメントを�
 - `frontend/app.js`
 - `frontend/js/**`
 - `frontend/scripts/**`
-- `frontend/docs/**`
+- `docs/**`
 - `frontend/tools/**`
 
 主な除外対象:
@@ -87,6 +87,6 @@ GitHubにはアプリ本体・開発用ソース・設計ドキュメントを�
 
 ## AWSデプロイ方針
 
-2026-11-03時点の採用方針はS3・CloudFront標準URLでのβ公開です。デプロイ・CI接続は未実施であり、pushだけで公開される設定はまだありません。[構成案](aws-architecture-proposal.md)・[残課題](remaining-tasks.md)を参照してください。
+2026-11-03時点の採用方針はS3・CloudFront標準URLでのβ公開です。デプロイ・CI接続は未実施であり、pushだけで公開される設定はまだありません。[構成案](AWS構成案.md)・[残課題](残課題.md)を参照してください。
 
 過去資料ではAmplify Hostingとブランチ連動を候補にしていましたが、現在の採用方針ではありません。将来バックエンドを追加する場合の言語はPython、Lambda等の実行基盤は候補です。現時点のβにAPIは不要です。

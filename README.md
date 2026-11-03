@@ -2,7 +2,7 @@
 
 複数のツールと公開記事を扱うWebアプリです。現行は移行前のHTML・CSS・JavaScript実装を保持しています。
 
-目標構成はフロントエンドにTypeScript・React・Next.jsの静的exportを使い、S3・CloudFrontへ配信する方式です。将来APIが必要になった時点でPythonによるバックエンドを検討します。これらの移行・AWS公開・APIは未実装です。選定理由や構成変更の判断は[意思決定台帳](frontend/docs/decisions/README.md)に都度記録し、現行配置は[リポジトリ構成図](frontend/docs/repository-map.md)で確認します。
+目標構成はフロントエンドにTypeScript・React・Next.jsの静的exportを使い、S3・CloudFrontへ配信する方式です。将来APIが必要になった時点でPythonによるバックエンドを検討します。これらの移行・AWS公開・APIは未実装です。選定理由や構成変更の判断は[意思決定台帳](docs/decisions/技術選定一覧.md)に都度記録し、現行配置は[リポジトリ構成図](docs/ファイル配置マップ.md)で確認します。
 
 GitHubリポジトリ:
 
@@ -41,6 +41,6 @@ node --check frontend/app.js
 
 ## 設計資料
 
-- [機能設計書](frontend/docs/functional-design.md)
-- [アーキテクチャ設計書](frontend/docs/architecture-design.md)
-- [図の一覧・VS Codeでの編集方法](frontend/docs/README.md)
+- [機能設計書](docs/frontend/機能設計書.md)
+- [アーキテクチャ設計書](docs/frontend/アーキテクチャ設計書.md)
+- [図の一覧・VS Codeでの編集方法](docs/資料一覧.md)

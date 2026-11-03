@@ -5,19 +5,19 @@
 | 作成日 | 2026-11-02 |
 | 対象 | `daitai-web-kaiketsu-man` / `dev` |
 | 状態 | 2026-11-03：CloudFront標準ドメインでβ公開する方針を決定。AWS公開は未実施 |
-| 関連資料 | [現行構成](architecture-design.md) / [フォルダ運用](folder-operations.md) / [URL・SEO](seo-url-policy.md) |
+| 関連資料 | [現行構成](frontend/アーキテクチャ設計書.md) / [フォルダ運用](フォルダ構成と運用ルール.md) / [URL・SEO](公開URLとSEO方針.md) |
 
 ## β公開で採用する範囲（2026-11-03）
 
 まずはS3・CloudFrontとCloudFront標準ドメインのHTTPSでβ公開を進めます。公開パスの書き換えが必要な場合にCloudFront Functionsを使います。独自ドメインは未取得であり、β用にRoute 53や独自ドメイン用ACM証明書を追加しません。CloudFront標準ドメインに独自用証明書を用意する必要はありません。AWSへのデプロイは未実施です。
 
-利用状況を見ながら将来の独自ドメイン取得を検討します。判断材料と移行の完了条件は[公開に向けた残課題](remaining-tasks.md)を正本とします。
+利用状況を見ながら将来の独自ドメイン取得を検討します。判断材料と移行の完了条件は[公開に向けた残課題](残課題.md)を正本とします。
 
 **以下の既存図は将来の独自ドメイン案を含む参考図です。Route 53とACMはβ公開の必須リソースではありません。** 図そのものは変更せず、採用範囲を本節で区別します。
 
-![将来の独自ドメイン案を含む参考構成図](diagrams/aws-architecture-proposal.drawio.svg)
+![将来の独自ドメイン案を含む参考構成図](diagrams/AWS構成図.drawio.svg)
 
-目標フロントはTypeScript・React・Next.jsの`output: 'export'`です。静的出力をS3・CloudFrontで配信し、本番の常駐Next.jsサーバーは不要とする方針です。現行は素のJavaScriptで未移行。将来バックエンドの言語はPython、βにAPIは不要、Lambdaは候補です。[選定理由](decisions/README.md)と[実在配置](repository-map.md)を参照してください。
+目標フロントはTypeScript・React・Next.jsの`output: 'export'`です。静的出力をS3・CloudFrontで配信し、本番の常駐Next.jsサーバーは不要とする方針です。現行は素のJavaScriptで未移行。将来バックエンドの言語はPython、βにAPIは不要、Lambdaは候補です。[選定理由](decisions/技術選定一覧.md)と[実在配置](ファイル配置マップ.md)を参照してください。
 
 ## 1. 現行と提案の区別
 
@@ -56,7 +56,7 @@ S3のwebsite endpointを公開する案ではなく、通常のS3オリジンを
 
 ## 5. 残課題
 
-βのドメイン方針は上記のとおり決定済みです。公開対象、静的exportへの移行・ビルド、IaC、CI、監視・計測と費用上限などの実装は未実施です。公開と将来移行の進捗・完了条件は[公開に向けた残課題](remaining-tasks.md)で管理します。現行の9タブに個別URLやSEO用ページがあるとは扱いません。
+βのドメイン方針は上記のとおり決定済みです。公開対象、静的exportへの移行・ビルド、IaC、CI、監視・計測と費用上限などの実装は未実施です。公開と将来移行の進捗・完了条件は[公開に向けた残課題](残課題.md)で管理します。現行の9タブに個別URLやSEO用ページがあるとは扱いません。
 
 ## 6. 図の管理
 
