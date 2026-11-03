@@ -43,7 +43,7 @@ function updateAgentFolderButton() {
     }
 
     dom.agentConnectFolderBtn.textContent = 'PJルート接続';
-    dom.agentConnectFolderBtn.title = 'standalone-js-app_v1 フォルダを選択してください';
+    dom.agentConnectFolderBtn.title = 'daitai-web-kaiketsu-man フォルダを選択してください';
     dom.agentConnectFolderBtn.classList.replace('btn-secondary', 'btn-primary');
     dom.agentConnectFolderBtn.style.backgroundColor = '';
     dom.agentConnectFolderBtn.style.color = '';
