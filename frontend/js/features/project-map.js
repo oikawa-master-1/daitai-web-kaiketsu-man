@@ -127,7 +127,7 @@ function renderRoutesHtml(routes) {
 
 function isVisualMapFormat(data) {
     if (!data || typeof data !== 'object') return false;
-    if (data.format === 'removed-project-enet-visual-project-map') return true;
+    if (data.format === 'visual-project-map') return true;
     if (Array.isArray(data.diagrams) && data.schemaVersion >= 2) return true;
     return false;
 }
@@ -1138,40 +1138,14 @@ export function setProjectMapFallbackVisible(visible) {
 export function applyProjectFlowMapFromJsonText(text) {
     const data = JSON.parse(text);
     renderProjectFlowMap(data);
-    setProjectMapFallbackVisible(false);
+    setProjectMapFallbackVisible(true);
 }
 
 export async function loadProjectFlowMap() {
     if (!dom.projectMapContent) return;
-
-    if (location.protocol === 'file:') {
-        dom.projectMapContent.innerHTML = '';
-        setProjectMapFallbackVisible(true);
-        return;
-    }
-
-    dom.projectMapContent.innerHTML = '<div class="chat-empty">読み込み中…</div>';
-    setProjectMapFallbackVisible(false);
-
-    try {
-        const candidates = [
-            'data/project-flow-map/removed-project-pj.json',
-            'data/project-flow-map/project-flow-map.json'
-        ];
-        let loaded = false;
-        for (const candidate of candidates) {
-            const url = new URL(candidate, window.location.href).href;
-            const res = await fetch(url);
-            if (!res.ok) continue;
-            const data = await res.json();
-            renderProjectFlowMap(data);
-            loaded = true;
-            break;
-        }
-        if (!loaded) throw new Error('PJマップ JSON が見つかりません。');
-    } catch (err) {
-        console.error('PJマップ JSON の読み込みに失敗しました', err);
-        dom.projectMapContent.innerHTML = '';
-        setProjectMapFallbackVisible(true);
-    }
+    projectMapState.normalized = null;
+    projectMapState.selectedViewId = '';
+    projectMapState.renderNonce++;
+    dom.projectMapContent.innerHTML = buildEmptyState('PJマップは未設定です。表示するJSONファイルを選択してください。');
+    setProjectMapFallbackVisible(true);
 }

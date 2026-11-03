@@ -44,3 +44,10 @@ frontend/knowledge-base/technical-blog/*.md
 
 # Generated or personal report output.
 frontend/report/report_out/
+
+# Imported project data and personal report material are not source code.
+frontend/data/**/*.json
+!frontend/data/project-flow-map/project-flow-map-template.json
+frontend/report/
+standalone-js-app/data/**/*.json
+standalone-js-app/report/

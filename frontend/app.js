@@ -20,10 +20,10 @@ const DEFAULT_AGENT_MD = `# AGENTS.md
 
 - 現行のHTML・CSS・JavaScriptは移行前実装として保持する。目標フロントエンドはTypeScript・React・Next.jsの静的exportとし、S3・CloudFrontへ配信する。
 - 将来APIが必要になった場合はPythonで実装する方針。現時点でAPIやSSRを必須とせず、移行・API・AWS公開が実装済みとは扱わない。
-- 技術選定と採用理由、構成変更の判断はdocs/decisions/技術選定一覧.mdを入口とする意思決定台帳へ都度記録する。現行配置はdocs/ファイル配置マップ.mdに合わせ、現行と目標を区別する。既存データを保持し、保存方式を変える際は移行方法を記録する。
+- 技術選定と採用理由、構成変更の判断はdocs/decisions/技術選定一覧.mdを入口とする意思決定台帳へ都度記録する。現行配置はdocs/ファイル配置マップ.mdに合わせ、現行と目標を区別する。保存方式を変える際は移行方法を記録する。ユーザーの明示的な削除依頼を優先し、個人・案件の実データを同梱しない。
 - メモ機能と同じ考え方で、ユーザーが選択したフォルダへ File System Access API で直接 JSON / Markdown を読み書きする。
 - 「一時的に動く」より、ユーザーが日常運用で迷わない保存方式を優先する。
-- 既存データを勝手に捨てない。移行が必要な場合は、読み取れる旧データを新しい保存形式へ反映する導線を作る。
+- 個人・案件の実データや旧保存データをソース・配布物へ同梱しない。ユーザーが明示的に削除を依頼した場合は削除を優先し、無断でバックアップや移行用コピーを作らない。
 - 保存先が曖昧な実装やブラウザ保存への勝手な退避を避ける。将来APIは必要性と保存境界を決めて導入する。
 
 ## 資料配置
@@ -56,7 +56,7 @@ const DEFAULT_AGENT_MD = `# AGENTS.md
 
 - カレンダーのローカル保存に不要なサーバーを必須化しない。将来のPython API採用とは区別する。
 - 「保存先を選択」だけを出して、実際の保存先がブラウザ内なのかファイルなのか曖昧にするのは避ける。
-- カレンダーの既存 5・6・7 月データは旧 localStorage に残っている可能性がある。年別 JSON へ移す導線を残す。
+- 過去の個人用カレンダーデータを初期データとして復元・配布しない。
 - NaN時間NaN分 のような表示にならないよう、時間パースは不正値を 0 として扱う。
 - 備忘録のクリック選択で順番が変わらないよう、並び順の採番と表示ソートを分けて考える。
 
@@ -752,7 +752,7 @@ function renderRoutesHtml(routes) {
 
 function isVisualMapFormat(data) {
     if (!data || typeof data !== 'object') return false;
-    if (data.format === 'removed-project-enet-visual-project-map') return true;
+    if (data.format === 'visual-project-map') return true;
     if (Array.isArray(data.diagrams) && data.schemaVersion >= 2) return true;
     return false;
 }
@@ -1763,42 +1763,16 @@ function setProjectMapFallbackVisible(visible) {
 function applyProjectFlowMapFromJsonText(text) {
     const data = JSON.parse(text);
     renderProjectFlowMap(data);
-    setProjectMapFallbackVisible(false);
+    setProjectMapFallbackVisible(true);
 }
 
 async function loadProjectFlowMap() {
     if (!dom.projectMapContent) return;
-
-    if (location.protocol === 'file:') {
-        dom.projectMapContent.innerHTML = '';
-        setProjectMapFallbackVisible(true);
-        return;
-    }
-
-    dom.projectMapContent.innerHTML = '<div class="chat-empty">読み込み中…</div>';
-    setProjectMapFallbackVisible(false);
-
-    try {
-        const candidates = [
-            'data/project-flow-map/removed-project-pj.json',
-            'data/project-flow-map/project-flow-map.json'
-        ];
-        let loaded = false;
-        for (const candidate of candidates) {
-            const url = new URL(candidate, window.location.href).href;
-            const res = await fetch(url);
-            if (!res.ok) continue;
-            const data = await res.json();
-            renderProjectFlowMap(data);
-            loaded = true;
-            break;
-        }
-        if (!loaded) throw new Error('PJマップ JSON が見つかりません。');
-    } catch (err) {
-        console.error('PJマップ JSON の読み込みに失敗しました', err);
-        dom.projectMapContent.innerHTML = '';
-        setProjectMapFallbackVisible(true);
-    }
+    projectMapState.normalized = null;
+    projectMapState.selectedViewId = '';
+    projectMapState.renderNonce++;
+    dom.projectMapContent.innerHTML = buildEmptyState('PJマップは未設定です。表示するJSONファイルを選択してください。');
+    setProjectMapFallbackVisible(true);
 }
 
 // --- js/features/knowledge.js ---

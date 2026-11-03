@@ -594,18 +594,17 @@
                             </div>
                         </div>
                     </div>
-                    <div id="projectMapFileFallback" class="project-map-fallback" hidden>
+                    <div id="projectMapFileFallback" class="project-map-fallback">
                         <p class="pj-map-fallback-text">
-                            <strong>index.html をダブルクリックで開いている場合</strong>、ブラウザの制限で JSON を自動取得できません。
-                            下から JSON を選ぶか、ターミナルでこのフォルダに移動して
-                            <code>npx --yes serve</code> などでローカルサーバー経由で開いてください。
+                            PJマップのデータは同梱していません。表示するJSONファイルを下から選択してください。
+                            初めて作成する場合は「テンプレートDL」を利用できます。
                         </p>
                         <p class="pj-map-fallback-text">推奨テンプレートは <code>data/project-flow-map/project-flow-map-template.json</code> です。</p>
                         <label class="analysis-label" for="projectMapFileInput">PJマップ JSON を指定</label>
                         <input type="file" id="projectMapFileInput" class="analysis-input file-input" accept=".json,application/json">
                     </div>
                     <div class="project-map-content" id="projectMapContent">
-                        <div class="chat-empty">読み込み中…</div>
+                        <div class="chat-empty">PJマップは未設定です。表示するJSONファイルを選択してください。</div>
                     </div>
                 </div>
             </div>
