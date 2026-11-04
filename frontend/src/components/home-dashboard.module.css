@@ -1,0 +1,53 @@
+.root { margin: 30px 0 32px; }
+.heading { display: flex; align-items: center; gap: 12px; }
+.heading h2 { font-size: clamp(20px, 2vw, 26px); margin: 0; color: var(--navy); line-height: 1.6; }
+.eyebrow { margin: 0 0 4px; color: #55708b; font-size: 11px; letter-spacing: .08em; }
+.description { margin: 8px 0 20px; font-size: 13px; color: var(--muted); }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; gap: 14px; }
+.card { min-width: 0; display: flex; flex-direction: column; padding: 16px; border: 1px solid #c9d7e7; border-radius: 6px; background: #fff; overflow-wrap: anywhere; box-shadow: 0 3px 10px #10233f04; }
+.cardHeading { display: flex; gap: 10px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid #dce5ef; color: #244e76; }
+.cardHeading h3 { margin: 0; color: var(--navy); font-size: 17px; }
+.records { list-style: none; padding: 0; margin: 4px 0 0; }
+.records li + li { border-top: 1px solid #e3eaf2; }
+.recordLink { min-height: 54px; display: flex; align-items: center; flex-wrap: wrap; gap: 5px 10px; padding: 10px 0; text-decoration: none; color: var(--ink); }
+.recordLink:hover .title { color: var(--blue); text-decoration: underline; }
+.title { min-width: 0; flex: 1 1 65%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 700; font-size: 14px; }
+.title small { display: block; font-size: 11px; font-weight: 400; color: var(--muted); margin-top: 4px; }
+.recordLink time { font-size: 11px; color: var(--muted); }
+.recordLink > svg { margin-left: auto; color: #6b86a2; }
+.recordLink .planDate { width: 66px; flex-shrink: 0; color: #335b85; font-size: 12px; }
+.planDate + .title { flex-basis: 45%; }
+.footerLink { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: auto; padding-top: 12px; font-size: 12px; font-weight: 700; }
+.empty { margin: 14px 0; font-size: 13px; color: #596f85; line-height: 1.9; }
+.empty p { margin: 0 0 8px; }
+.month { font-size: 11px; color: #54708a; margin: 10px 0 5px; }
+.budgetMessage { padding: 10px; border-radius: 4px; background: #eef5fb; }
+.budgetMessage p { font-size: 14px; font-weight: 700; line-height: 1.65; color: #274b6b; margin: 0; }
+.level { display: flex; gap: 4px; margin-top: 8px; }
+.level span { flex: 1; height: 5px; border-radius: 2px; background: #d8e3ed; }
+.level .filled { background: #698ba8; }
+.hint { font-size: 11px; color: #64788b; margin: 6px 0; }
+.textButton { border: 0; background: transparent; color: #285e97; padding: 4px 0; text-align: left; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
+.textButton:disabled { opacity: .5; }
+.budgetForm { border: 1px solid #d8e2ed; padding: 12px; border-radius: 4px; margin-top: 12px; }
+.budgetForm label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+.budgetForm input { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid #a9bed5; background: #fff; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.actions button { font-size: 12px; padding: 7px 10px; }
+.recentHeading { font-size: 12px; color: #405e7b; margin: 10px 0 3px; }
+.expenseList { list-style: none; padding: 0; margin: 0; }
+.expenseList li { display: flex; gap: 12px; padding: 6px 0; border-bottom: 1px solid #e3eaf2; font-size: 12px; }
+.expenseList time { color: var(--muted); flex-shrink: 0; }
+.displaySettings { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 16px; margin-top: 8px; }
+.error { color: #9e3030; font-size: 12px; }
+@media (max-width: 1279px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .expenseCard { grid-column: 1 / -1; }
+}
+@media (max-width: 767px) {
+  .root { margin-top: 24px; }
+  .grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .card { padding: 15px; }
+  .description { font-size: 12px; }
+  .displaySettings { justify-content: flex-start; }
+}

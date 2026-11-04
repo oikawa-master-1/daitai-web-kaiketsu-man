@@ -1,9 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState, type FormEvent } from 'react';
-import { ARTICLES, CATEGORIES, TOOLS, type IconName } from '@/lib/site-data';
+import { ARTICLES, type IconName } from '@/lib/site-data';
 import { Icon } from '@/components/icons';
+import { HomeDashboard } from '@/components/home-dashboard';
 
 function ArticleIllustration({ name }: { name: IconName }) {
   const style = name === 'json' || name === 'code' ? 'blue' : 'cream';
@@ -15,39 +15,14 @@ function ArticleIllustration({ name }: { name: IconName }) {
 }
 
 export function HomeContent() {
-  const [draft, setDraft] = useState('');
-  const [query, setQuery] = useState('');
-  const [category, setCategory] = useState<(typeof CATEGORIES)[number]['id']>('all');
-  const filteredTools = useMemo(() => {
-    const value = query.normalize('NFKC').toLocaleLowerCase('ja');
-    return TOOLS.filter((tool) => (category === 'all' || tool.category === category) && [tool.name, tool.description, ...tool.keywords].join(' ').normalize('NFKC').toLocaleLowerCase('ja').includes(value));
-  }, [query, category]);
-  const filtered = category !== 'all' || query !== '';
-  const reset = () => { setDraft(''); setQuery(''); setCategory('all'); };
-  const search = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); setQuery(draft.trim()); };
-  const chooseKeyword = (value: string) => { setDraft(value); setQuery(value); setCategory('all'); };
-
   return <>
-    <nav className="category-bar" aria-label="ツールのカテゴリ">{CATEGORIES.map((item) => <button key={item.id} type="button" aria-pressed={category === item.id} className={category === item.id ? 'is-selected' : ''} onClick={() => setCategory(item.id)}>{item.label}</button>)}</nav>
     <div className="home-content">
-      <section className="search-hero" aria-labelledby="hero-title">
+      <section className="home-hero" aria-labelledby="hero-title">
         <h1 id="hero-title"><span>日々の作業を、</span><span>ちょっと楽に。</span></h1>
-        <p>メモや計算、テキスト整理。必要な道具が、すぐ見つかる。</p>
-        <form className="tool-search-form" role="search" aria-label="ツールを検索" onSubmit={search}>
-          <label className="search-input-wrap" htmlFor="tool-search"><Icon name="search" size={23} /><span className="sr-only">使いたいツールを検索</span><input id="tool-search" type="search" placeholder="使いたいツールを検索" value={draft} onChange={(event) => setDraft(event.target.value)} autoComplete="off" /></label>
-          <button className="search-submit" type="submit">検索</button>
-        </form>
-        <div className="search-keywords"><span>キーワードから探す：</span>{['メモ', '文字数', 'JSON整形'].map((keyword) => <button key={keyword} type="button" onClick={() => chooseKeyword(keyword)}>{keyword}</button>)}</div>
+        <p>メモや予定、日々のちょっとした作業をこの場所で。</p>
       </section>
 
-      <section className="tools-section content-section" id="tools" aria-labelledby="tools-title">
-        <div className="section-heading"><h2 id="tools-title">{filtered ? 'ツールの検索結果' : 'よく使うツール'}</h2>{filtered ? <button className="text-link" type="button" onClick={reset}>絞り込みを解除 <Icon name="close" size={15} /></button> : <a className="text-link" href="#tools" onClick={reset}>すべて見る <Icon name="arrow-right" size={18} /></a>}</div>
-        {filtered && <p className="results-summary" role="status">{query && <span>「{query}」</span>}{category !== 'all' && <span> {CATEGORIES.find((item) => item.id === category)?.label}</span>}：{filteredTools.length}件のツール</p>}
-        {filteredTools.length > 0 ? <div className="tool-grid">{filteredTools.map((tool) => <article className="tool-card" key={tool.slug}>
-          <div className="tool-card-icon"><Icon name={tool.icon} size={37} /></div>
-          <div className="tool-card-body"><div className="tool-title-line"><h3>{tool.name}</h3>{tool.status === 'coming-soon' && <span className="coming-soon-badge">準備中</span>}</div><p>{tool.description}</p><Link className="tool-detail-link" href={`/tools/${tool.slug}/`} aria-label={tool.status === 'available' ? `${tool.name}を使う` : `${tool.name}について詳しく見る`}>{tool.status === 'available' ? '使ってみる' : '詳しく見る'} <Icon name="arrow-right" size={16} /></Link></div>
-        </article>)}</div> : <div className="no-results" role="status"><Icon name="search" size={30} /><h3>条件に合うツールが見つかりませんでした</h3><p>別のキーワードで検索するか、カテゴリを変えてみてください。</p><button type="button" className="button-secondary" onClick={reset}>すべてのツールを表示</button></div>}
-      </section>
+      <HomeDashboard />
 
       <section className="articles-section content-section" id="articles" aria-labelledby="articles-title">
         <div className="section-heading"><h2 id="articles-title">使い方・読みもの</h2></div>

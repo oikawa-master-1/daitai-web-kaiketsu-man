@@ -1,5 +1,6 @@
 import { parseExpenseRecord, type ExpenseRecord } from './expense-utils.ts';
 import { parseStudyQuestion, type StudyQuestion } from './study-utils.ts';
+import { parseMonthlyBudget, type MonthlyBudgetRecord } from './dashboard-utils.ts';
 
 export type MemoRecord = {
   id: string;
@@ -23,8 +24,8 @@ export type CalendarRecord = {
   updatedAt: string;
 };
 
-export type StoreName = 'memos' | 'memo-groups' | 'calendar' | 'expenses' | 'study-questions';
-type ToolRecord = MemoRecord | GroupRecord | CalendarRecord | ExpenseRecord | StudyQuestion;
+export type StoreName = 'memos' | 'memo-groups' | 'calendar' | 'expenses' | 'study-questions' | 'expense-settings';
+type ToolRecord = MemoRecord | GroupRecord | CalendarRecord | ExpenseRecord | StudyQuestion | MonthlyBudgetRecord;
 
 function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('記録の形式が正しくありません。');
@@ -48,10 +49,12 @@ export function parseRecord(store: 'memo-groups', value: unknown): GroupRecord;
 export function parseRecord(store: 'calendar', value: unknown): CalendarRecord;
 export function parseRecord(store: 'expenses', value: unknown): ExpenseRecord;
 export function parseRecord(store: 'study-questions', value: unknown): StudyQuestion;
+export function parseRecord(store: 'expense-settings', value: unknown): MonthlyBudgetRecord;
 export function parseRecord(store: StoreName, value: unknown): ToolRecord;
 export function parseRecord(store: StoreName, value: unknown): ToolRecord {
   if (store === 'expenses') return parseExpenseRecord(value);
   if (store === 'study-questions') return parseStudyQuestion(value);
+  if (store === 'expense-settings') return parseMonthlyBudget(value);
   const item = object(value);
   const id = text(item.id, 120, false);
   if (store === 'memos') {

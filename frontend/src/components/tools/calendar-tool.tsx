@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRecords } from "@/lib/use-records";
 import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
-import type { CalendarRecord } from "@/lib/tool-models";
+import { validDate, type CalendarRecord } from "@/lib/tool-models";
 import { ToolBackup } from "@/components/tools/tool-backup";
 import { calendarMonthCells, calculateWorkMinutes, formatDateKey, formatWorkMinutes, shiftCalendarMonth, validateCalendarDraft, type CalendarDraft } from "@/lib/calendar-utils";
 import styles from "./calendar-tool.module.css";
@@ -37,7 +37,9 @@ export function CalendarTool() {
 
   useEffect(() => {
     const current = formatDateKey(new Date());
-    setToday(current); setMonth(current.slice(0, 7)); setSelected(current);
+    const requested = new URLSearchParams(window.location.hash.slice(1)).get('date') ?? '';
+    const date = validDate(requested) ? requested : current;
+    setToday(current); setMonth(date.slice(0, 7)); setSelected(date);
   }, []);
 
   useEffect(() => {

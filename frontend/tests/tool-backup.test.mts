@@ -65,3 +65,27 @@ test('収支・複数正解問題のバックアップは種類を区別し、�
   assert.throws(() => parseBackup({ ...base, kind: 'study', data: { questions: [{ ...question, choices: [] }] } }, 'study'));
   assert.equal(parseBackup(memoFile(), 'memo').kind, 'memo');
 });
+
+test('収支バックアップの旧形式は予算を変更せず、新形式は未設定と設定を区別する', () => {
+  const base = { app: 'daitai-web-kaiketsu-man', version: 1, kind: 'expense', exportedAt: date };
+  const oldFile = { ...base, data: { entries: [] } };
+  const currentBudget = { id: 'monthly-budget', amount: 100000, updatedAt: date };
+  const before = structuredClone(currentBudget);
+  const old = parseBackup(oldFile, 'expense');
+  if (old.kind !== 'expense') throw new Error('unexpected kind');
+  assert.equal(Object.hasOwn(old.data, 'budget'), false);
+  assert.deepEqual(currentBudget, before);
+  const unset = parseBackup({ ...base, data: { entries: [], budget: null } }, 'expense');
+  if (unset.kind !== 'expense') throw new Error('unexpected kind');
+  assert.equal(Object.hasOwn(unset.data, 'budget'), true);
+  assert.equal(unset.data.budget, null);
+  const configured = parseBackup({ ...base, data: { entries: [], budget: currentBudget } }, 'expense');
+  if (configured.kind !== 'expense') throw new Error('unexpected kind');
+  assert.deepEqual(configured.data.budget, currentBudget);
+  assert.equal(backupCount(configured), 0);
+  for (const budget of [undefined, {}, [], { ...currentBudget, id: 'other' }, { ...currentBudget, amount: 0 }, { ...currentBudget, amount: 1.5 }, { ...currentBudget, updatedAt: '2026-02-30T00:00:00Z' }]) {
+    assert.throws(() => parseBackup({ ...base, data: { entries: [], budget } }, 'expense'));
+  }
+  assert.deepEqual(oldFile, { ...base, data: { entries: [] } });
+  assert.deepEqual(currentBudget, before);
+});

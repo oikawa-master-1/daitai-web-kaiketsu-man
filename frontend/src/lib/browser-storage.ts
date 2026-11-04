@@ -3,7 +3,7 @@ import { parseRecord, type StoreName } from './tool-models';
 export type { StoreName } from './tool-models';
 export const STORAGE_EVENT = 'web-kaiketsu:records-updated';
 export const STORAGE_CHANNEL = 'web-kaiketsu-records';
-const STORES: StoreName[] = ['memos', 'memo-groups', 'calendar', 'expenses', 'study-questions'];
+const STORES: StoreName[] = ['memos', 'memo-groups', 'calendar', 'expenses', 'study-questions', 'expense-settings'];
 const DATABASE = 'web-kaiketsu-data';
 
 export function storageMessage(error: unknown): string {
@@ -15,7 +15,7 @@ function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined') { reject(new Error('IndexedDBを利用できません。')); return; }
     let settled = false;
-    const request = indexedDB.open(DATABASE, 2);
+    const request = indexedDB.open(DATABASE, 3);
     request.onupgradeneeded = () => {
       for (const store of STORES) if (!request.result.objectStoreNames.contains(store)) request.result.createObjectStore(store, { keyPath: 'id' });
     };

@@ -46,6 +46,7 @@ export function MemoTool() {
   const [backupBusy, setBackupBusy] = useState(false);
   const operationLock = useRef(false);
   const titleRef = useRef<HTMLInputElement>(null);
+  const openedFromHome = useRef(false);
   const dirty = editor !== null && fingerprint(editor.record) !== editor.clean;
   useUnsavedChanges(dirty);
 
@@ -79,6 +80,16 @@ export function MemoTool() {
     if (!current) return;
     if (current.updatedAt !== editor.record.updatedAt || fingerprint(current) !== editor.clean) setEditor(editorFor(current));
   }, [memos.records, editor, dirty, loading, busy, storageError]);
+
+  useEffect(() => {
+    if (loading || storageError || openedFromHome.current) return;
+    openedFromHome.current = true;
+    const id = new URLSearchParams(window.location.hash.slice(1)).get('memo');
+    if (!id) return;
+    const record = memos.records.find((item) => item.id === id);
+    if (record) setEditor(editorFor(record));
+    else setNotice('指定されたメモは見つかりませんでした。削除済みの場合は一覧から選んでください。');
+  }, [loading, storageError, memos.records]);
 
   function confirmDiscard() {
     return !dirty || window.confirm('保存していない変更があります。変更を破棄して続けますか？');

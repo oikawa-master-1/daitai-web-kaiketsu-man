@@ -5,6 +5,7 @@ import { readRecords, storageMessage, writeStores } from '@/lib/browser-storage'
 import { backupCount, mergeMemoBackup, parseBackup, type BackupKind, type ToolBackupData } from '@/lib/tool-backup';
 import type { CalendarRecord, GroupRecord, MemoRecord } from '@/lib/tool-models';
 import type { ExpenseRecord } from '@/lib/expense-utils';
+import type { MonthlyBudgetRecord } from '@/lib/dashboard-utils';
 import type { StudyQuestion } from '@/lib/study-utils';
 
 export function ToolBackup({ kind, disabled = false, beforeImport, onImported, onBusyChange }: { kind: BackupKind; disabled?: boolean; beforeImport?: () => boolean; onImported: () => void | Promise<void>; onBusyChange?: (busy: boolean) => void }) {
@@ -22,7 +23,7 @@ export function ToolBackup({ kind, disabled = false, beforeImport, onImported, o
       const backup: ToolBackupData = kind === 'memo'
         ? { ...common, kind, data: { memos: await readRecords<MemoRecord>('memos'), groups: await readRecords<GroupRecord>('memo-groups') } }
         : kind === 'calendar' ? { ...common, kind, data: { entries: await readRecords<CalendarRecord>('calendar') } }
-        : kind === 'expense' ? { ...common, kind, data: { entries: await readRecords<ExpenseRecord>('expenses') } }
+        : kind === 'expense' ? { ...common, kind, data: { entries: await readRecords<ExpenseRecord>('expenses'), budget: (await readRecords<MonthlyBudgetRecord>('expense-settings'))[0] ?? null } }
         : { ...common, kind, data: { questions: await readRecords<StudyQuestion>('study-questions') } };
       parseBackup(backup, kind);
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
@@ -47,12 +48,16 @@ export function ToolBackup({ kind, disabled = false, beforeImport, onImported, o
       const count = backupCount(backup);
       if (beforeImport && !beforeImport()) return;
       const label = { memo: 'メモ', calendar: '日別記録', expense: '収支記録', study: '学習問題' }[kind];
-      if (!window.confirm(`${count}件の${label}を読み込みます。同じ${kind === 'calendar' ? '日付' : 'ID'}はファイルの内容で更新し、それ以外の既存データは残します。読み込みますか？`)) return;
+      const budgetNotice = backup.kind === 'expense' && Object.hasOwn(backup.data, 'budget') ? (backup.data.budget === null ? '月予算の設定は解除されます。' : '月予算もファイルの設定で更新します。') : '';
+      if (!window.confirm(`${count}件の${label}を読み込みます。${budgetNotice}同じ${kind === 'calendar' ? '日付' : 'ID'}はファイルの内容で更新し、それ以外の既存データは残します。読み込みますか？`)) return;
       if (backup.kind === 'memo') {
         const merged = mergeMemoBackup(backup, await readRecords<GroupRecord>('memo-groups'));
         await writeStores({ memos: { records: merged.memos }, 'memo-groups': { records: merged.groups } });
       } else if (backup.kind === 'calendar') await writeStores({ calendar: { records: backup.data.entries } });
-      else if (backup.kind === 'expense') await writeStores({ expenses: { records: backup.data.entries } });
+      else if (backup.kind === 'expense') await writeStores({
+        expenses: { records: backup.data.entries },
+        ...(Object.hasOwn(backup.data, 'budget') ? { 'expense-settings': backup.data.budget === null ? { deleteIds: ['monthly-budget'] } : { records: [backup.data.budget!] } } : {}),
+      });
       else await writeStores({ 'study-questions': { records: backup.data.questions } });
       await onImported();
       setMessage(`${count}件の記録をこのブラウザ内に読み込みました。`);
@@ -68,7 +73,7 @@ export function ToolBackup({ kind, disabled = false, beforeImport, onImported, o
       <button type="button" className="button-secondary" disabled={disabled || busy} onClick={() => input.current?.click()}>JSONを読み込む</button>
       <input className="sr-only" type="file" ref={input} accept="application/json,.json" aria-label="バックアップJSONを選択" onChange={(event) => void importFile(event)} disabled={disabled || busy} />
     </div>
-    <p className="tool-hint">保存済みデータが対象です。読み込みは同じID・日付を更新し、それ以外の記録は残します。{kind === 'memo' && 'メモでは同名グループをまとめます。'}ファイルは10MB・各種類5,000件までです。ファイルを外部へ送信しません。</p>
+    <p className="tool-hint">保存済みデータが対象です。読み込みは同じID・日付を更新し、それ以外の記録は残します。{kind === 'memo' && 'メモでは同名グループをまとめます。'}{kind === 'expense' && '月予算も書き出します。読み込みは予算ありなら更新、予算nullなら解除、旧形式で予算項目がなければ現在の設定を残します。'}ファイルは10MB・各種類5,000件までです。ファイルを外部へ送信しません。</p>
     {busy && <p role="status">処理しています…</p>}
     {message && <p role="status">{message}</p>}
     {error && <p role="alert" className="tool-error">{error}</p>}
