@@ -1,0 +1,51 @@
+.root { min-width: 0; }
+.root button { background: #fff; border: 1px solid #b7c9de; border-radius: 4px; color: #234b76; padding: 7px 12px; font-size: 13px; }
+.root button:disabled { opacity: .55; }
+.notice { padding: 12px 16px; background: #eef5fd; color: #385775; border-radius: 5px; font-size: 13px; }
+.toolbar, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+.toolbar { justify-content: space-between; margin-block: 24px 16px; }
+.toolbar label { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 700; }
+.toolbar input, .filters select { background: white; border: 1px solid #bdcde0; border-radius: 4px; padding: 8px; min-width: 0; color: #203d5d; }
+.totals { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; margin: 0 0 25px; }
+.totals > div { background: #f4f7fb; border: 1px solid #d1ddeb; padding: 15px 18px; border-radius: 5px; }
+.totals dt { font-size: 12px; color: #546a83; }
+.totals dd { margin: 7px 0 0; font-weight: 800; font-size: clamp(18px,2vw,27px); color: #16385b; overflow-wrap: anywhere; }
+.totals .negative { color: #aa3542; }
+.workspace { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(280px,.85fr); border: 1px solid #ccdae9; border-radius: 5px; }
+.listPane { min-width: 0; padding: 20px; background: #f8fafc; border-right: 1px solid #ccdae9; }
+.root h2 { font-size: 19px; color: #1d426c; margin: 0 0 16px; }
+.filters { display: flex; flex-wrap: wrap; gap: 10px; }
+.filters label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; flex: 1; min-width: 100px; }
+.hint { color: #62768e; font-size: 12px; margin: 10px 0; }
+.entries { margin: 14px 0 0; padding: 0; list-style: none; max-height: 650px; overflow-y: auto; }
+.entries li { border: 1px solid #cdd9e6; border-radius: 4px; background: #fff; margin-bottom: 9px; padding: 13px; }
+.entries li.selected { border-left: 3px solid #1762b6; background: #edf5ff; }
+.rowTop { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 12px; }
+.rowTop strong { margin-left: auto; font-size: 18px; overflow-wrap: anywhere; }
+.income, .expense { padding: 1px 7px; border-radius: 3px; background: #e9f3ef; color: #2a6c52; font-size: 11px; }
+.expense { background: #eef2fa; color: #315b89; }
+.category { margin: 8px 0 4px; font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+.rowNote { margin: 3px 0 10px; color: #62748a; font-size: 12px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.entries button { font-size: 11px; padding: 4px 11px; }
+.empty { font-size: 13px; color: #62748a; padding: 18px 0; }
+.categoryTotals { margin-top: 25px; font-size: 13px; }
+.categoryTotals h3 { font-size: 15px; margin-bottom: 8px; }
+.categoryTotals dl { margin: 0; }
+.categoryTotals dl > div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid #dae4ef; padding: 8px 0; }
+.categoryTotals dt { overflow-wrap: anywhere; }
+.categoryTotals dd { margin: 0; white-space: nowrap; font-weight: 700; }
+.editor { padding: 20px; min-width: 0; }
+.editorHeading { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-bottom: 15px; }
+.editorHeading h2 { margin-bottom: 0; }
+.fields { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 13px; min-width: 0; }
+.fields:disabled { opacity: .7; }
+.fields label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 700; }
+.fields input, .fields select, .fields textarea { min-width: 0; width: 100%; background: #fff; border: 1px solid #b9cbe0; border-radius: 4px; padding: 9px 10px; color: #203d5d; }
+.fields textarea { resize: vertical; }
+.fields .hint { margin-top: -10px; text-align: right; }
+.root button.primary { background: #173f6b; color: #fff; border-color: #173f6b; }
+.root button.delete { color: #a6313c; }
+.error { background: #fff3f3; border: 1px solid #e1a9ae; border-radius: 4px; padding: 12px; color: #a02b3a; font-size: 13px; overflow-wrap: anywhere; }
+.conflict { background: #fff8e8; padding: 13px; border: 1px solid #e4d09c; font-size: 13px; margin-bottom: 15px; }
+@media(max-width:1050px) { .workspace { grid-template-columns: 1fr; } .listPane { border-right: 0; border-bottom: 1px solid #ccdae9; } }
+@media(max-width:500px) { .totals { gap: 6px; } .totals > div { padding: 12px 7px; } .totals dd { font-size: 17px; } .totals dt { font-size: 11px; } .editor,.listPane { padding: 16px 12px; } }

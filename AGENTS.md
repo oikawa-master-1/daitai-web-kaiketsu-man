@@ -19,14 +19,19 @@
 
 ## 根底ルール
 
-- 公開先は AWS の静的ホスティング（S3 + CloudFront）。フロントは TypeScript + React + Next.js の static export（`output: 'export'`）を採用する方針。常駐する Next.js サーバーは置かない。現時点の `frontend/` は素の JavaScript による移行前実装であり、Next.js への移行は未実施。
+- 公開先は AWS の静的ホスティング（S3 + CloudFront）。フロントは TypeScript + React + Next.js の static export（`output: 'export'`）を採用する方針。常駐する Next.js サーバーは置かない。公開トップは `frontend/src/` にNext.jsで実装済み。旧9機能のコードは公開用ビルドから参照しない。メモとカレンダーは公開版へ別実装し、IndexedDB保存とJSONバックアップを備える。支出管理・学習ノート・文字数カウント・JSON整形も公開版へ別実装し、追加分はローカルChromeで受入確認済み。旧9機能すべての移行完了とは扱わない。
 - 将来のバックエンド言語は Python。ベータ版に API は不要で、Lambda などの実行基盤は必要になった時点で選定する。
 - 既存実装の再利用やローカル起動・file:// 対応を、今後の技術選定の制約にしない。動作確認はデプロイを基本とする。
-- 現実装は、ユーザーが選択したフォルダへ File System Access API で直接 JSON / Markdown を読み書きする。保存方式の変更と、ユーザーから依頼された不要データの削除を区別する。
+- 旧実装は、ユーザーが選択したフォルダへ File System Access API で直接 JSON / Markdown を読み書きする。公開版のメモ・カレンダー・支出管理・学習ノートはIndexedDB保存を使う。文字数カウント・JSON整形の入出力はメモリ上だけで扱い、永続保存・外部送信しない。保存方式の変更と、ユーザーから依頼された不要データの削除を区別する。
 - 「一時的に動く」より、ユーザーが日常運用で迷わない保存方式を優先する。
 - ユーザーの明示削除指示を優先する。このリポジトリに個人の保存データ・案件資料・記入済み帳票を同梱しない。保存先には空のプレースホルダと汎用テンプレートのみ置く。
 - ユーザーが明示的に嫌がった方式を再提案しない。保存先が曖昧な実装やブラウザ保存への勝手な退避に注意する。ローカルサーバー起動の可否を公開構成の選定条件にはしない。
 - ユーザーの要望をただ実装するだけの yes マンにならない。より良いシステムにするため、構成・思想・運用面で懸念や改善案がある場合は、理由を添えて率直に意見を出す。
+
+## AWSリソースの管理
+
+- AWSリソースはAWS CDK v2をPythonで記述して管理する。採用理由・未決定事項は `docs/decisions/0008-AWSリソースのIaC管理.md` を参照。IaCツール・言語は決定済み。CIサービスは未選定で、インフラ未実装のため作成済みとは扱わない。
+- インフラコードの配置先はルート `infrastructure/` を予定する。アプリの静的配信更新と、AWS構成の差分確認・適用を区別して管理する。
 
 ## 技術選定・資料の更新
 
@@ -38,7 +43,12 @@
 - フォルダやファイルの追加・移動・削除では、`docs/frontend/アーキテクチャ設計書.md` と配置資料・索引・参照元も確認する。実在するパスと将来の予定パスを明確に区別し、更新したリンクが実ファイルに到達することを確認する。
 - `frontend/` は旧 `standalone-js-app/` を改名したもの。過去の記録に旧名を残す場合は当時のパスであることと現在の対応先を示す。
 
-## 保存方式（現実装）
+## 保存方式（公開版の承認済み方針）
+
+- 利用者が作るデータは IndexedDB、小さな表示設定は localStorage。同じデータを重複保存しない。詳細と理由は `docs/decisions/0007-ブラウザ内のデータ保存.md` を参照する。
+- 公開版はフォルダ選択・保存用APIを前提にしない。利用者データはS3へ配置しない。メモ・カレンダー・支出管理・学習ノートの4種のJSON書き出し・読み込みを実装済み。kind別version 1を検証して、同じID/日付を更新し、ほかの既存記録を残す。詳細は `docs/frontend/メモとカレンダー設計.md` と `docs/frontend/残り4ツール設計.md` を参照。旧ファイルや過去の個人データを自動取込みしない。
+
+## 保存方式（移行前の現実装）
 
 - メモは `frontend/record/memo` 配下の JSON を基本保存先とする。
 - カレンダーは `frontend/record/calendar/YYYY.json` の年単位 JSON を基本保存先とする。
@@ -48,7 +58,7 @@
 - 初回はPJルート `daitai-web-kaiketsu-man` だけを1回接続する。接続後は IndexedDB にPJルートのフォルダハンドルを保存し、自動復元を試みる。
 - メモ、カレンダー、StudyVault、技術ブログ、AGENTなどは、PJルート配下の既定保存先へ自動接続する。機能ごとのフォルダ選択を要求しない。
 - ブラウザ再起動後も保存済みのPJルートハンドルを自動復元し、権限が切れた場合だけPJルートの再接続を1回要求する。
-- `localStorage` は旧データ救済やフォールバックに限定し、基本保存先として増やさない。
+- 移行前は `localStorage` を旧データ救済等に限定していた。公開版は上記の承認済み方針を優先する。
 
 ## UI / 機能方針
 
@@ -69,9 +79,16 @@
 
 ## 実装時チェック
 
-- 現在の JavaScript ソースを変更した場合は `node frontend/scripts/bundle-app.js` を実行して `app.js` を更新する。この手順は移行前実装用で、Next.js 導入後のビルド手順とは区別する。
-- 生成後に `node --check frontend/app.js` を通す。
-- 画面要素を追加したら `index.html`、`js/dom/refs.js`、`js/features/tabs.js`、`js/main.js`、`scripts/bundle-app.js` の反映漏れを確認する。
+- フロントの計算・変換・入力検証・判定を変更するときは、正常・境界・異常・元データ非破壊を確認する単体テストを`frontend/tests/*.test.mts`へ追加・更新する。件数を増やすだけのテストや実装の写経は避ける。PJルートで`./scripts/npm.sh test`・`./scripts/npm.sh run typecheck`・`./scripts/npm.sh run build`を必須とする。
+
+- 開発用Node.js・npmはPJ内の `.tools/` で管理する。`frontend/.nvmrc` を版指定の正本とし、PJルートの `./scripts/npm.sh` を使う。未導入時は公式配布・SHA-256検証で自動準備する。グローバルインストール、Homebrew更新、nodenvの共有設定、シェル設定変更は行わない。依存は `frontend/node_modules/`、npmキャッシュ・設定・一時ファイルは `.tools/` に置く。詳細は `docs/frontend/ローカル開発環境.md` を参照。
+- 公開サイトは `frontend/src/` と `frontend/public/` を対象にし、PJルートで `./scripts/npm.sh run typecheck`・`./scripts/npm.sh run build` を確認する。設定は `frontend/next.config.ts`、配信対象は `frontend/out/` の中身のみ。
+- 公開先未作成の間は `NEXT_PUBLIC_SITE_URL` を未設定にし、仮canonicalを出さない。実配信前にHTTPSオリジンを設定し、robots・サイトマップ・正規URLを確認する。
+- 承認画像と公開トップの基準は `docs/frontend/画面デザイン.md` と `docs/frontend/トップページ実装設計.md`。未提供機能は準備中と明示する。
+
+- 現在の旧JavaScriptソースを変更した場合は、PJルートで `./scripts/npm.sh exec --call="node scripts/bundle-app.js"` を実行して `frontend/app.js` を更新する。この手順は移行前実装用で、Next.jsのビルドとは区別する。
+- 生成後に `./scripts/npm.sh exec --call="node --check app.js"` を通す。
+- 旧9機能の画面要素を追加したら `index.html`、`js/dom/refs.js`、`js/features/tabs.js`、`js/main.js`、`scripts/bundle-app.js` の反映漏れを確認する。
 - ユーザーの未依頼の大きなリファクタや破壊的変更はしない。
 
 ## データを混入させないための運用
