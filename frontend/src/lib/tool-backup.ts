@@ -1,10 +1,13 @@
 import { parseRecord, type CalendarRecord, type GroupRecord, type MemoRecord } from './tool-models.ts';
 import type { ExpenseRecord } from './expense-utils.ts';
 import type { StudyQuestion } from './study-utils.ts';
+import type { MonthlyBudgetRecord } from './dashboard-utils.ts';
 
 export type MemoBackup = { app: 'daitai-web-kaiketsu-man'; version: 1; kind: 'memo'; exportedAt: string; data: { memos: MemoRecord[]; groups: GroupRecord[] } };
 export type CalendarBackup = { app: 'daitai-web-kaiketsu-man'; version: 1; kind: 'calendar'; exportedAt: string; data: { entries: CalendarRecord[] } };
-export type ExpenseBackup = { app: 'daitai-web-kaiketsu-man'; version: 1; kind: 'expense'; exportedAt: string; data: { entries: ExpenseRecord[] } };
+// Missing budget is an older backup: preserve the current setting on import.
+// Explicit null clears it; a record replaces it. New exports always include it.
+export type ExpenseBackup = { app: 'daitai-web-kaiketsu-man'; version: 1; kind: 'expense'; exportedAt: string; data: { entries: ExpenseRecord[]; budget?: MonthlyBudgetRecord | null } };
 export type StudyBackup = { app: 'daitai-web-kaiketsu-man'; version: 1; kind: 'study'; exportedAt: string; data: { questions: StudyQuestion[] } };
 export type ToolBackupData = MemoBackup | CalendarBackup | ExpenseBackup | StudyBackup;
 export type BackupKind = ToolBackupData['kind'];
@@ -32,7 +35,11 @@ export function parseBackup(value: unknown, kind: BackupKind): ToolBackupData {
     return { app: source.app, version: 1, kind, exportedAt: source.exportedAt, data: { memos, groups } };
   }
   if (kind === 'calendar') return { app: source.app, version: 1, kind, exportedAt: source.exportedAt, data: { entries: items(data.entries, (item) => parseRecord('calendar', item)) } };
-  if (kind === 'expense') return { app: source.app, version: 1, kind, exportedAt: source.exportedAt, data: { entries: items(data.entries, (item) => parseRecord('expenses', item)) } };
+  if (kind === 'expense') {
+    const entries = items(data.entries, (item) => parseRecord('expenses', item));
+    const budget = Object.hasOwn(data, 'budget') ? { budget: data.budget === null ? null : parseRecord('expense-settings', data.budget) } : {};
+    return { app: source.app, version: 1, kind, exportedAt: source.exportedAt, data: { entries, ...budget } };
+  }
   return { app: source.app, version: 1, kind, exportedAt: source.exportedAt, data: { questions: items(data.questions, (item) => parseRecord('study-questions', item)) } };
 }
 

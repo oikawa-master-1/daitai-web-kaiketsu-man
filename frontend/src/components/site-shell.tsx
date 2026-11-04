@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CATEGORIES, TOOLS } from '@/lib/site-data';
 import { Icon } from '@/components/icons';
+import { ContentNavigation } from '@/components/content-navigation';
 
 const SIDEBAR_STORAGE_KEY = 'web-kaiketsu.sidebar-open';
 
@@ -83,11 +84,10 @@ export function SiteShell({ children }: { children: ReactNode }) {
         <button ref={mobileButtonRef} className="mobile-menu-button icon-button" type="button" aria-label="ツール一覧を開く" aria-expanded={mobileOpen} aria-controls="tool-sidebar" onClick={() => setMobileOpen(true)}><Icon name="menu" /></button>
         <Link className="site-brand" href="/" onClick={onNavigate}><Icon name="briefcase" size={33} /><span>だいたいWebで解決するマン</span></Link>
         <nav className="header-nav" aria-label="サイト内メニュー">
-          <Link href="/#tools">ツール一覧</Link>
+          <Link href="/">ホーム</Link>
           <Link href="/#articles">使い方・記事</Link>
           <Link href="/about/" aria-current={isCurrent('/about/') ? 'page' : undefined}>このサイトについて</Link>
         </nav>
-        <Link className="header-search icon-button" href="/#tool-search" aria-label="ツールを検索"><Icon name="search" size={25} /></Link>
       </header>
 
       <div className={`app-frame ${expanded ? 'sidebar-expanded' : 'sidebar-collapsed'}`}>
@@ -117,7 +117,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
         </aside>
 
         <div className="page-column" inert={drawerOpen}>
-          <main id="main-content" className="site-main" tabIndex={-1}>{children}</main>
+          <main id="main-content" className="site-main" tabIndex={-1}><ContentNavigation />{children}</main>
           <footer className="site-footer">
             <Link className="footer-brand" href="/"><Icon name="briefcase" size={28} /><span>だいたいWebで解決するマン</span></Link>
             <nav aria-label="サイトの情報"><Link href="/terms/">利用規約</Link><Link href="/privacy/">プライバシーポリシー</Link><Link href="/contact/">お問い合わせ</Link></nav>
