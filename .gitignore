@@ -51,3 +51,8 @@ frontend/data/**/*.json
 frontend/report/
 standalone-js-app/data/**/*.json
 standalone-js-app/report/
+
+# Next.js build outputs and local compiler cache
+frontend/.next/
+frontend/out/
+frontend/*.tsbuildinfo

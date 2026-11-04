@@ -1,50 +1,53 @@
 # だいたいWebで解決するマン
 
-複数のツールと公開記事を扱うWebアプリです。現行は移行前のHTML・CSS・JavaScript実装を保持しています。
+日本語の便利ツールと使い方をまとめるWebサイトです。公開用トップをTypeScript・React・Next.jsのstatic exportで実装しています。左メニューの開閉、ツール検索・カテゴリ絞り込み、ツール案内、一般ガイドを利用できます。メモ・カレンダー・支出管理・学習ノート・文字数カウント・JSON整形の公開6ツールを実装しています。追加4ツールは単体テスト・型検査・静的ビルドとローカルChromeで受入確認済みです。
 
-目標構成はフロントエンドにTypeScript・React・Next.jsの静的exportを使い、S3・CloudFrontへ配信する方式です。将来APIが必要になった時点でPythonによるバックエンドを検討します。これらの移行・AWS公開・APIは未実装です。選定理由や構成変更の判断は[意思決定台帳](docs/decisions/技術選定一覧.md)に都度記録し、現行配置は[リポジトリ構成図](docs/ファイル配置マップ.md)で確認します。
+公開先はS3＋CloudFront、AWSの構成管理はAWS CDK v2（Python）の方針です。AWS構築・デプロイ・CI/CDは未実施です。選定理由は[意思決定台帳](docs/decisions/技術選定一覧.md)、実在するファイルは[配置マップ](docs/ファイル配置マップ.md)を参照してください。
 
-GitHubリポジトリ:
+## 公開用ビルド
 
-```text
-git@github.com:${GITHUB_OWNER}/daitai-web-kaiketsu-man.git
-```
-
-## 現行実装の起動方法（移行前）
-
-移行前の現行実装は、次のHTMLをブラウザで開いて利用できます。
-
-```text
-frontend/index.html
-```
-
-初回利用時はアプリ左上の「PJ一括接続」から、このプロジェクトルート `daitai-web-kaiketsu-man` を選択します。
-
-## 保存方針
-
-- 目標の公開構成は静的exportとし、βの基本機能にアプリ用常駐サーバーやAPIを追加しません。将来のAPI導入を禁止するものではありません。
-- File System Access API で、選択済みPJルート配下へJSON/Markdownを保存します。
-- メモ、カレンダー、支出管理、StudyVaultなどの実データは個人情報を含み得るため、Git管理から除外します。
-
-## 開発メモ
-
-移行前の分割JavaScriptソースを更新した後は、既存の単一ファイル版を生成します。Next.jsのビルドが導入済みという意味ではありません。
+Node.js・npmと開発用キャッシュはこのPJ内で管理します。版の正本は`frontend/.nvmrc`です。次のコマンドを**リポジトリルート**で実行してください。Nodeが未取得ならラッパーが先に公式配布を用意するため、OS側のNodeやHomebrew・nodenv・シェル設定は変更しません。
 
 ```bash
-node frontend/scripts/bundle-app.js
-node --check frontend/app.js
+./scripts/npm.sh ci
+./scripts/npm.sh test
+./scripts/npm.sh run typecheck
+./scripts/npm.sh run build
 ```
 
-接続するのは `frontend` 自体ではなく、`AGENTS.md` と `frontend/` があるリポジトリルートです。改名後に接続が切れた場合は同じルートへ再接続してください。既存のJSON・Markdownは `frontend/` 配下へそのまま移しており、保存データを初期化する必要はありません。
+`npm ci`自体がNodeをインストールするわけではありません。Nodeはラッパーの事前処理、依存ライブラリは`ci`で用意します。対応OSと配置・再取得の詳細は[ローカル開発環境](docs/frontend/ローカル開発環境.md)を参照してください。
 
-詳細な実装ルールは `AGENTS.md` を参照してください。
+`frontend/out/`の**中身だけ**を配信します。`frontend/`全体、設計資料、旧アプリ、個人の保存データはアップロードしません。静的HTMLの出力なので本番常駐Next.jsサーバーは不要です。
+
+公開先のHTTPSオリジンが決まったら、ビルド環境の`NEXT_PUBLIC_SITE_URL`へ設定します。パスや末尾のクエリは含めません。未設定時は仮ドメイン・canonicalを生成せず、noindex・robotsのクロール停止を出力します。設定すると公開ページのcanonical・OGP URL・サイトマップを生成します。6ツールは公開先設定時に検索対象へ含めます。公開元設定時のcanonical・サイトマップ11URLと、未設定時の全体noindexを確認済みです。
+
+S3の通常オリジンでは`/articles/.../`などと実際の`index.html`を対応させる配信設定が別途必要です。未知URLをすべてトップへ返す方式は使わず、404応答を設計します。公開時の詳細は[URL・SEO方針](docs/公開URLとSEO方針.md)を参照してください。
+
+## 画面の確認（任意）
+
+ビルド後、リポジトリルートで`./scripts/npm.sh run preview`を実行すると静的成果物を確認できます（Python 3が必要）。ソースを変更しながら確認する場合は`./scripts/npm.sh run dev`を使います。これらは開発・確認用で、本番運用の必須サーバーではありません。
+
+## ソースと旧実装
+
+公開用の正本は`frontend/src/`です。`frontend/index.html`・`js/`・`app.js`・`style.css`は移行前の9機能の実装を保持するもので、公開用ビルドから参照していません。新しい公開版の6ツールは`frontend/src/components/tools/`へ別実装しています。旧JavaScriptだけを変更した場合の生成手順は以下です。
+
+```bash
+./scripts/npm.sh exec --call="node scripts/bundle-app.js"
+./scripts/npm.sh exec --call="node --check app.js"
+```
+
+## データと表示設定
+
+公開版の方針は利用者データをIndexedDB、表示設定をlocalStorageへ保存する方式です。左メニューの表示設定に加え、メモ・カレンダー・収支記録・学習問題をIndexedDBへ保存します（DB version 2）。文字数カウント・JSON整形の入力と結果はメモリ上だけで扱い、永続保存・外部送信しません。JSONはツール別version 1で、同じID/日付を更新し、ほかの既存記録を残して復元します。旧データの自動移行は行いません。個人・案件データ・記入済み帳票をGitや公開物に含めません。
 
 ## 設計資料
 
+- [ローカル開発環境](docs/frontend/ローカル開発環境.md)
+- [承認済みデザイン・完成イメージ](docs/frontend/画面デザイン.md)
+- [メモとカレンダーの仕様](docs/frontend/メモとカレンダー設計.md)
+- [残り4ツールの仕様](docs/frontend/残り4ツール設計.md)
+- [プライバシーの設計方針](docs/frontend/プライバシー方針.md)
+- [公開トップの実装設計](docs/frontend/トップページ実装設計.md)
 - [機能設計書](docs/frontend/機能設計書.md)
 - [アーキテクチャ設計書](docs/frontend/アーキテクチャ設計書.md)
-- [図の一覧・VS Codeでの編集方法](docs/資料一覧.md)
-
-## 初期データ
-
-個人の保存データ・案件資料・記入済み帳票は含めません。PJマップは未設定から開始し、必要なJSONは利用者が選択します。保存先の空プレースホルダと汎用テンプレートのみを管理します。
+- [設計資料一覧](docs/資料一覧.md)
