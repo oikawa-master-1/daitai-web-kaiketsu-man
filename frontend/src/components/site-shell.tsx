@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CATEGORIES, TOOLS } from '@/lib/site-data';
@@ -82,7 +83,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
       <a className="skip-link" href="#main-content">本文へスキップ</a>
       <header className="site-header" inert={drawerOpen}>
         <button ref={mobileButtonRef} className="mobile-menu-button icon-button" type="button" aria-label="ツール一覧を開く" aria-expanded={mobileOpen} aria-controls="tool-sidebar" onClick={() => setMobileOpen(true)}><Icon name="menu" /></button>
-        <Link className="site-brand" href="/" onClick={onNavigate}><Icon name="briefcase" size={33} /><span>だいたいWebで解決するマン</span></Link>
+        <Link className="site-brand" href="/" onClick={onNavigate}><Icon name="briefcase" size={33} /><span>だいたいWebで解決するマン</span><span className="brand-mascot" aria-hidden="true" title="ダイブマン"><Image src="/mascot/daibuman.webp" alt="" width={175} height={192} loading="eager" /></span></Link>
         <nav className="header-nav" aria-label="サイト内メニュー">
           <Link href="/">ホーム</Link>
           <Link href="/#articles">使い方・記事</Link>

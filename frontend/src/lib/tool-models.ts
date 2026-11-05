@@ -1,6 +1,7 @@
 import { parseExpenseRecord, type ExpenseRecord } from './expense-utils.ts';
 import { parseStudyQuestion, type StudyQuestion } from './study-utils.ts';
 import { parseMonthlyBudget, type MonthlyBudgetRecord } from './dashboard-utils.ts';
+import { isCalendarStickerSelection, type CalendarStickerId } from './calendar-stickers.ts';
 
 export type MemoRecord = {
   id: string;
@@ -9,6 +10,7 @@ export type MemoRecord = {
   groupId: string | null;
   createdAt: string;
   updatedAt: string;
+  order?: number;
 };
 
 export type GroupRecord = { id: string; name: string; color: string; order: number };
@@ -21,6 +23,7 @@ export type CalendarRecord = {
   breakMinutes: number;
   nextDay: boolean;
   note: string;
+  stickers?: CalendarStickerId[];
   updatedAt: string;
 };
 
@@ -61,7 +64,8 @@ export function parseRecord(store: StoreName, value: unknown): ToolRecord {
     const title = text(item.title, 120);
     const body = text(item.body, 100_000);
     if (!title.trim() && !body.trim()) throw new Error('メモのタイトルか本文を入力してください。');
-    return { id, title, body, groupId: item.groupId === null ? null : text(item.groupId, 120, false), createdAt: timestamp(item.createdAt), updatedAt: timestamp(item.updatedAt) };
+    if (item.order !== undefined && (typeof item.order !== 'number' || !Number.isSafeInteger(item.order) || item.order < 0)) throw new Error('メモの並び順が正しくありません。');
+    return { id, title, body, groupId: item.groupId === null ? null : text(item.groupId, 120, false), createdAt: timestamp(item.createdAt), updatedAt: timestamp(item.updatedAt), ...(item.order === undefined ? {} : { order: item.order }) };
   }
   if (store === 'memo-groups') {
     if (typeof item.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(item.color) || typeof item.order !== 'number' || !Number.isSafeInteger(item.order) || item.order < 0) throw new Error('グループの色または並び順が正しくありません。');
@@ -71,7 +75,9 @@ export function parseRecord(store: StoreName, value: unknown): ToolRecord {
   const note = text(item.note, 200);
   const start = text(item.start, 5);
   const end = text(item.end, 5);
-  if (!title.trim() && !note.trim() && !start && !end) throw new Error('予定名・時間・メモのいずれかを入力してください。');
+  const stickers = item.stickers;
+  if (stickers !== undefined && !isCalendarStickerSelection(stickers)) throw new Error('ステッカーは異なる種類を3枚まで選んでください。');
+  if (!title.trim() && !note.trim() && !start && !end && !stickers?.length) throw new Error('予定名・時間・メモ・ステッカーのいずれかを入力してください。');
   const isTime = (time: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
   if (!validDate(id) || typeof item.nextDay !== 'boolean' || typeof item.breakMinutes !== 'number' || !Number.isSafeInteger(item.breakMinutes) || item.breakMinutes < 0 || item.breakMinutes > 2880) throw new Error('日付・休憩時間・翌日設定が正しくありません。');
   if ((start || end) && (!isTime(start) || !isTime(end))) throw new Error('開始・終了時間を両方正しく指定してください。');
@@ -80,5 +86,5 @@ export function parseRecord(store: StoreName, value: unknown): ToolRecord {
     const duration = minutes(end) - minutes(start) + (item.nextDay ? 1440 : 0);
     if (duration < 0 || item.breakMinutes > duration) throw new Error('終了・休憩時間が作業時間に収まりません。');
   } else if (item.breakMinutes || item.nextDay) throw new Error('時間を指定しない場合は休憩0分・翌日終了なしにしてください。');
-  return { id, title, start, end, breakMinutes: item.breakMinutes, nextDay: item.nextDay, note, updatedAt: timestamp(item.updatedAt) };
+  return { id, title, start, end, breakMinutes: item.breakMinutes, nextDay: item.nextDay, note, updatedAt: timestamp(item.updatedAt), ...(stickers === undefined ? {} : { stickers: [...stickers] }) };
 }

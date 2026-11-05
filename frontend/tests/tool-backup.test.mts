@@ -40,6 +40,22 @@ test('日付の実在性・不正時間・休憩超過を検証する', () => {
   assert.doesNotThrow(() => parseRecord('calendar', { ...entry, start: '22:00', end: '02:00', nextDay: true }));
 });
 
+test('カレンダーの旧JSONとステッカーだけの記録を読み込み、追加順と元データを保持する', () => {
+  const legacy = { id: '2026-11-04', title: '予定', start: '', end: '', breakMinutes: 0, nextDay: false, note: '', updatedAt: date };
+  const entry = { ...legacy, id: '2026-11-05', title: '', stickers: ['study', 'office', 'meeting'] };
+  const source = { app: 'daitai-web-kaiketsu-man', version: 1, kind: 'calendar', exportedAt: date, data: { entries: [legacy, entry] } };
+  const before = structuredClone(source);
+  const backup = parseBackup(source, 'calendar');
+  if (backup.kind !== 'calendar') throw new Error('unexpected kind');
+  assert.deepEqual(backup.data.entries, [legacy, entry]);
+  assert.notEqual(backup.data.entries[1].stickers, entry.stickers);
+  assert.deepEqual(parseBackup(JSON.parse(JSON.stringify(backup)), 'calendar'), backup);
+  for (const stickers of [[], ['office', 'office'], ['unknown'], ['office', 'home', 'meeting', 'study'], null]) {
+    assert.throws(() => parseBackup({ ...source, data: { entries: [{ ...entry, stickers }] } }, 'calendar'));
+  }
+  assert.deepEqual(source, before);
+});
+
 test('同ID・異名グループの読み込みで既存メモの分類を変えない', () => {
   const backup = parseBackup({ ...memoFile(), data: { memos: [memo], groups: [{ ...group, name: '個人' }, { ...group, id: 'group-2', name: '仕事' }] } }, 'memo');
   if (backup.kind !== 'memo') throw new Error('unexpected kind');
@@ -88,4 +104,23 @@ test('収支バックアップの旧形式は予算を変更せず、新形式�
   }
   assert.deepEqual(oldFile, { ...base, data: { entries: [] } });
   assert.deepEqual(currentBudget, before);
+});
+
+test('メモの旧バックアップは順序なしで読み込み、新形式の順序は書出・同名グループ統合後も保持する', () => {
+  const legacy = parseBackup(memoFile(), 'memo');
+  if (legacy.kind !== 'memo') throw new Error('unexpected kind');
+  assert.equal(Object.hasOwn(legacy.data.memos[0], 'order'), false);
+  const source = { ...memoFile(), data: { memos: [{ ...memo, order: 0 }, { ...memo, id: 'memo-2', order: Number.MAX_SAFE_INTEGER }], groups: [group] } };
+  const before = structuredClone(source);
+  const backup = parseBackup(JSON.parse(JSON.stringify(source)), 'memo');
+  if (backup.kind !== 'memo') throw new Error('unexpected kind');
+  assert.deepEqual(backup.data.memos.map(record => record.order), [0, Number.MAX_SAFE_INTEGER]);
+  const merged = mergeMemoBackup(backup, [{ ...group, id: 'existing-group' }]);
+  assert.deepEqual(merged.memos.map(record => record.order), [0, Number.MAX_SAFE_INTEGER]);
+  assert.deepEqual(merged.memos.map(record => record.groupId), ['existing-group', 'existing-group']);
+  assert.deepEqual(JSON.parse(JSON.stringify(backup)).data.memos.map((record: { order: number }) => record.order), [0, Number.MAX_SAFE_INTEGER]);
+  for (const order of [null, '0', -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.throws(() => parseBackup({ ...memoFile(), data: { memos: [{ ...memo, order }], groups: [group] } }, 'memo'));
+  }
+  assert.deepEqual(source, before);
 });

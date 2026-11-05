@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { TOOLS, ARTICLES, CATEGORIES } from "@/lib/site-data";
+import { TOOLS, ARTICLES } from "@/lib/site-data";
 import { pageMetadata } from "@/lib/metadata";
 import { MemoTool } from "@/components/tools/memo-tool";
 import { CalendarTool } from "@/components/tools/calendar-tool";
@@ -35,7 +35,7 @@ export default async function ToolPage({ params }: Props) {
   if (tool.status === 'available' && Component) return (
     <article className="tool-page">
       <nav className="breadcrumbs" aria-label="パンくずリスト"><Link href="/">ホーム</Link><span aria-hidden="true"> / </span><span aria-current="page">{tool.name}</span></nav>
-      <header className="tool-page-heading"><div><p className="page-eyebrow">{CATEGORIES.find(category => category.id === tool.category)?.label}のツール</p><h1>{tool.name}</h1><p>{tool.description}</p></div><span className="tool-local-badge">{persistent ? 'このブラウザ内に保存' : 'この画面内で処理・保存なし'}</span></header>
+      <h1 className="sr-only">{tool.name}</h1>
       <Component />
       <aside className="tool-guide"><h2>使い方のヒント</h2><p>{tool.intro}</p><ul>{tool.tips.map((tip) => <li key={tip}>{tip}</li>)}</ul>{persistent ? <Link href="/articles/browser-storage-backup/">保存先とバックアップについて</Link> : <Link href={tool.slug === 'json-format' ? '/articles/json-format-basics/' : '/#articles'}>使い方・ガイドを読む</Link>}</aside>
     </article>

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseYen, parseExpenseRecord, monthlyExpenses, expenseTotals, categoryExpenses, formatYen } from '../src/lib/expense-utils.ts';
+import { parseYen, parseExpenseRecord, monthlyExpenses, expenseTotals, categoryExpenses, formatYen, recentExpenseNotes } from '../src/lib/expense-utils.ts';
 const time = '2026-11-04T00:00:00Z';
 const entry = (id: string, amount: number, kind: 'income'|'expense' = 'expense', category = '食費', date = '2026-11-04') => ({ id, date, amount, kind, category, note: '', createdAt: time, updatedAt: time });
 
@@ -29,4 +29,23 @@ test('カテゴリ別支出は収入を除外し、金額順にまとめる', ()
   assert.deepEqual(categoryExpenses([entry('a',100),entry('b',200),entry('c',500,'income'),entry('d',600,'expense','交通費')]),[{category:'交通費',amount:600},{category:'食費',amount:300}]);
   assert.deepEqual(categoryExpenses([]),[]);
   assert.deepEqual(expenseTotals([entry('a',999999999),entry('b',999999999)]),{income:0,expense:1999999998,balance:-1999999998});
+});
+
+test('メモ候補は選択カテゴリを優先して新しい順に重複を除く', () => {
+  const records = [
+    { ...entry('a', 100, 'expense', '固定費', '2026-10-01'), note: ' 回線料金 ' },
+    { ...entry('b', 200, 'expense', '固定費', '2026-11-01'), note: '家賃' },
+    { ...entry('c', 500, 'expense', 'その他', '2026-11-03'), note: '回線料金' },
+    { ...entry('d', 500, 'expense', 'その他', '2026-11-04'), note: '備品' },
+    { ...entry('e', 500, 'expense', '固定費', '2026-11-04'), note: '複数行\nのメモ' },
+    entry('f', 500),
+  ];
+  const before = structuredClone(records);
+  assert.deepEqual(recentExpenseNotes(records, '固定費'), ['家賃', '回線料金', '備品']);
+  assert.deepEqual(records, before);
+  assert.deepEqual(recentExpenseNotes([], ''), []);
+  assert.equal(recentExpenseNotes(Array.from({ length: 13 }, (_, i) => ({
+    ...entry(String(i), 100),
+    note: String(i),
+  })), '食費').length, 12);
 });
