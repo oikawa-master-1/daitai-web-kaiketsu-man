@@ -1,5 +1,7 @@
+import { isCalendarStickerSelection, type CalendarStickerId } from "./calendar-stickers.ts";
+
 export type CalendarTimeInput = { start: string; end: string; breakMinutes: number; nextDay: boolean };
-export type CalendarDraft = CalendarTimeInput & { title: string; note: string };
+export type CalendarDraft = CalendarTimeInput & { title: string; note: string; stickers?: CalendarStickerId[] };
 
 export function parseTimeMinutes(value: unknown): number | null {
   if (typeof value !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) return null;
@@ -36,9 +38,10 @@ export function validateCalendarDraft(date: string, draft: CalendarDraft): strin
   if (!isCalendarDate(date)) return "正しい日付を選択してください。";
   if (draft.title.length > 120) return "予定名は120文字以内で入力してください。";
   if (draft.note.length > 200) return "メモは200文字以内で入力してください。";
+  if (draft.stickers !== undefined && !isCalendarStickerSelection(draft.stickers)) return "ステッカーは異なる種類を3枚まで選んでください。";
   const timeError = validateCalendarTime(draft);
   if (timeError) return timeError;
-  if (!draft.title.trim() && !draft.note.trim() && !draft.start && !draft.end) return "予定名・時間・メモのいずれかを入力してください。";
+  if (!draft.title.trim() && !draft.note.trim() && !draft.start && !draft.end && !draft.stickers?.length) return "予定名・時間・メモ・ステッカーのいずれかを入力してください。";
   return null;
 }
 

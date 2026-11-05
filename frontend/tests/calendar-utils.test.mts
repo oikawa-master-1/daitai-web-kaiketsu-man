@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { parseTimeMinutes, isCalendarDate, validateCalendarTime, validateCalendarDraft, calculateWorkMinutes, formatWorkMinutes, calendarMonthCells, shiftCalendarMonth } from "../src/lib/calendar-utils.ts";
+import type { CalendarDraft } from "../src/lib/calendar-utils.ts";
 const normal = { start: "09:00", end: "18:00", breakMinutes: 60, nextDay: false };
 
 test("実働は休憩を控除し、翌日指定があれば日付をまたげる", () => {
@@ -43,4 +44,25 @@ test("月セルは日曜始まりで年末・うるう年・6週の月を欠落�
   const long = calendarMonthCells("2026-08");
   assert.equal(long.length, 42);
   assert.equal(long.filter(Boolean).length, 31);
+});
+
+test("ステッカーだけの日を保存でき、予定や時刻の制約も適用する", () => {
+  const empty: CalendarDraft = { title: "", note: "", start: "", end: "", breakMinutes: 0, nextDay: false };
+  assert.equal(validateCalendarDraft("2026-11-05", { ...empty, stickers: ["office"] }), null);
+  assert.equal(validateCalendarDraft("2026-11-05", { ...empty, stickers: ["office", "meeting", "study"] }), null);
+  assert.ok(validateCalendarDraft("2026-11-05", { ...empty, stickers: [] }));
+  assert.equal(validateCalendarDraft("2026-11-05", { ...empty, title: "予定", stickers: [] }), null);
+  assert.ok(validateCalendarDraft("2026-11-05", { ...empty, stickers: ["rest"], start: "09:00" }));
+  assert.ok(validateCalendarDraft("2026-11-05", { ...empty, stickers: ["rest"], breakMinutes: 15 }));
+  assert.ok(validateCalendarDraft("2026-11-05", { ...empty, stickers: ["rest"], nextDay: true }));
+});
+
+test("不正なステッカーを予定がある日でも拒否する", () => {
+  const draft: CalendarDraft = { ...normal, title: "予定", note: "" };
+  for (const stickers of [
+    ["office", "home", "meeting", "study"], ["office", "office"], ["unknown"],
+    ["__proto__"], Array(1), ["rest", null], null, "office",
+  ] as unknown[]) {
+    assert.match(validateCalendarDraft("2026-11-05", { ...draft, stickers: stickers as CalendarDraft["stickers"] }) ?? "", /ステッカー/);
+  }
 });

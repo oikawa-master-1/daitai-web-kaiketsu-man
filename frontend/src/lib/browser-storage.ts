@@ -83,3 +83,32 @@ export async function writeStores(updates: Partial<Record<StoreName, { records?:
 export function putRecords<T extends { id: string }>(store: StoreName, records: T[]) { return writeStores({ [store]: { records } }); }
 export function deleteRecords(store: StoreName, ids: string[]) { return writeStores({ [store]: { deleteIds: ids } }); }
 export function replaceRecords<T extends { id: string }>(store: StoreName, records: T[]) { return writeStores({ [store]: { records, replace: true } }); }
+
+// Read each memo within the write transaction so reordering never restores a
+// stale title/body from another tab's earlier list snapshot.
+export async function reorderMemoRecords(updates: { id: string; order: number }[]): Promise<void> {
+  if (!updates.length) return;
+  const database = await openDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction('memos', 'readwrite');
+      const store = transaction.objectStore('memos');
+      let failure: unknown;
+      transaction.oncomplete = () => resolve();
+      transaction.onabort = () => reject(failure ?? transaction.error ?? new Error('並び替えを完了できませんでした。'));
+      transaction.onerror = () => reject(failure ?? transaction.error ?? new Error('並び順を保存できませんでした。'));
+      for (const update of updates) {
+        const request = store.get(update.id);
+        request.onsuccess = () => {
+          if (failure) return;
+          try {
+            if (!request.result) throw new Error('メモが削除されています。一覧を読み直してから並び替えてください。');
+            const record = parseRecord('memos', { ...request.result, order: update.order });
+            store.put(record);
+          } catch (cause) { failure = cause; transaction.abort(); }
+        };
+      }
+    });
+  } finally { database.close(); }
+  notify(['memos']);
+}
