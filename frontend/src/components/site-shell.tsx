@@ -5,16 +5,23 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CATEGORIES, TOOLS } from '@/lib/site-data';
+import { SITE_NAME } from '@/lib/site-config';
 import { Icon } from '@/components/icons';
 import { ContentNavigation } from '@/components/content-navigation';
 
 const SIDEBAR_STORAGE_KEY = 'web-kaiketsu.sidebar-open';
+const MASCOT_POSES = [
+  '01-default', '02-laptop', '03-thumbs-up', '04-repair', '05-checklist',
+  '06-coding', '07-swimming', '08-diving', '09-thinking', '10-idea',
+  '11-celebrating', '12-floating', '13-searching', '14-building', '15-hero',
+];
 
 export function SiteShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() || '/';
   const [expanded, setExpanded] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mascotIndex, setMascotIndex] = useState(0);
   const sidebarRef = useRef<HTMLElement>(null);
   const mobileButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -75,6 +82,10 @@ export function SiteShell({ children }: { children: ReactNode }) {
     try { window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next)); } catch { /* 保存失敗時も開閉状態は画面に反映します。 */ }
   };
   const onNavigate = () => setMobileOpen(false);
+  const changeMascot = () => {
+    const choice = Math.floor(Math.random() * (MASCOT_POSES.length - 1));
+    setMascotIndex(current => choice >= current ? choice + 1 : choice);
+  };
   const isCurrent = (href: string) => pathname.replace(/\/$/, '') === href.replace(/\/$/, '');
   const drawerOpen = isMobile && mobileOpen;
 
@@ -83,12 +94,15 @@ export function SiteShell({ children }: { children: ReactNode }) {
       <a className="skip-link" href="#main-content">本文へスキップ</a>
       <header className="site-header" inert={drawerOpen}>
         <button ref={mobileButtonRef} className="mobile-menu-button icon-button" type="button" aria-label="ツール一覧を開く" aria-expanded={mobileOpen} aria-controls="tool-sidebar" onClick={() => setMobileOpen(true)}><Icon name="menu" /></button>
-        <Link className="site-brand" href="/" onClick={onNavigate}><Icon name="briefcase" size={33} /><span>だいたいWebで解決するマン</span><span className="brand-mascot" aria-hidden="true" title="ダイブマン"><Image src="/mascot/daibuman.webp" alt="" width={175} height={192} loading="eager" /></span></Link>
-        <nav className="header-nav" aria-label="サイト内メニュー">
-          <Link href="/">ホーム</Link>
-          <Link href="/#articles">使い方・記事</Link>
-          <Link href="/about/" aria-current={isCurrent('/about/') ? 'page' : undefined}>このサイトについて</Link>
-        </nav>
+        <div className="header-brand">
+          <Link className="site-brand" href="/" onClick={onNavigate}><Icon name="briefcase" size={33} /><span>だいたいWebで解決するマン</span></Link>
+          <button className="brand-mascot" type="button" aria-label="←クリックしてみてね！ ダイブマンのポーズを変える" title="ダイブマンのポーズを変える" onClick={changeMascot}>
+            <span className="brand-mascot-picture">
+              <Image src={`/mascot/daibuman-${MASCOT_POSES[mascotIndex]}.png`} alt="" fill sizes="(max-width: 767px) 35px, (max-width: 880px) 38px, 48px" loading="eager" />
+            </span>
+            <span className="brand-mascot-hint">←クリックしてみてね！</span>
+          </button>
+        </div>
       </header>
 
       <div className={`app-frame ${expanded ? 'sidebar-expanded' : 'sidebar-collapsed'}`}>
@@ -96,9 +110,12 @@ export function SiteShell({ children }: { children: ReactNode }) {
         <aside ref={sidebarRef} id="tool-sidebar" className={`tool-sidebar ${drawerOpen ? 'drawer-open' : ''}`} role={isMobile ? 'dialog' : undefined} aria-modal={drawerOpen ? true : undefined} aria-label="機能一覧" aria-hidden={isMobile && !mobileOpen ? true : undefined} inert={isMobile && !mobileOpen}>
           <div className="sidebar-heading">
             <span className="sidebar-expanded-label">機能一覧</span>
-            <button type="button" className="desktop-sidebar-toggle" aria-controls="sidebar-navigation" aria-expanded={expanded} onClick={toggleDesktop} title={expanded ? 'ツール一覧を折りたたむ' : 'ツール一覧を開く'}><Icon name={expanded ? 'chevrons-left' : 'grid'} size={20} /><span>{expanded ? '折りたたむ' : 'ツール一覧'}</span></button>
+            <button type="button" className="desktop-sidebar-toggle" aria-controls="sidebar-navigation" aria-expanded={expanded} onClick={toggleDesktop} title={expanded ? 'ツール一覧を折りたたむ' : 'ツール一覧を開く'}><Icon name={expanded ? 'chevrons-left' : 'chevrons-right'} size={20} /><span>{expanded ? '折りたたむ' : 'ツール一覧'}</span></button>
             <button type="button" className="mobile-sidebar-close icon-button" onClick={() => setMobileOpen(false)} aria-label="ツール一覧を閉じる"><Icon name="close" /></button>
           </div>
+          <Link className={`sidebar-link sidebar-directory ${isCurrent('/tools/') ? 'is-current' : ''}`} href="/tools/" aria-current={isCurrent('/tools/') ? 'page' : undefined} title="すべてのツールを見る" aria-label="すべてのツールを見る" onClick={onNavigate}>
+            <Icon name="grid" size={24} /><span className="sidebar-link-label">すべてのツールを見る</span>
+          </Link>
           <nav id="sidebar-navigation" className="sidebar-navigation" aria-label="ツール一覧">
             <Link className={`sidebar-link sidebar-home ${isCurrent('/') ? 'is-current' : ''}`} href="/" aria-current={isCurrent('/') ? 'page' : undefined} title="ホーム" onClick={onNavigate}><Icon name="home" size={25} /><span className="sidebar-link-label">ホーム</span></Link>
             {CATEGORIES.filter((category) => category.id !== 'all').map((category) => {
@@ -114,14 +131,35 @@ export function SiteShell({ children }: { children: ReactNode }) {
               </div>;
             })}
           </nav>
-          <Link className={`sidebar-about sidebar-link ${isCurrent('/about/') ? 'is-current' : ''}`} href="/about/" title="このサイトについて" aria-current={isCurrent('/about/') ? 'page' : undefined} onClick={onNavigate}><Icon name="info" size={23} /><span className="sidebar-link-label">このサイトについて</span></Link>
         </aside>
 
         <div className="page-column" inert={drawerOpen}>
           <main id="main-content" className="site-main" tabIndex={-1}><ContentNavigation />{children}</main>
           <footer className="site-footer">
-            <Link className="footer-brand" href="/"><Icon name="briefcase" size={28} /><span>だいたいWebで解決するマン</span></Link>
-            <nav aria-label="サイトの情報"><Link href="/terms/">利用規約</Link><Link href="/privacy/">プライバシーポリシー</Link><Link href="/contact/">お問い合わせ</Link></nav>
+            <nav aria-label="フッターメニュー">
+              <div>
+                <h2>サイト案内</h2>
+                <ul>
+                  <li><Link href="/">ホーム</Link></li>
+                  <li><Link href="/about/">このサイトについて</Link></li>
+                  <li><Link href="/technical-notes/">技術ノート</Link></li>
+                </ul>
+              </div>
+              <div>
+                <h2>法的情報</h2>
+                <ul>
+                  <li><Link href="/privacy/">プライバシーポリシー</Link></li>
+                  <li><Link href="/terms/">利用規約</Link></li>
+                </ul>
+              </div>
+              <div>
+                <h2>サポート</h2>
+                <ul>
+                  <li><Link href="/contact/">お問い合わせ</Link></li>
+                </ul>
+              </div>
+            </nav>
+            <small className="footer-copyright">© 2026 {SITE_NAME}</small>
           </footer>
         </div>
       </div>

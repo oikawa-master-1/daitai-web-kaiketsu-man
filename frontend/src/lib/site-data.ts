@@ -1,7 +1,7 @@
-export type IconName = "search" | "menu" | "close" | "chevrons-left" | "chevrons-right" | "arrow-right" | "briefcase" | "home" | "grid" | "check" | "info" | "memo" | "calendar" | "expense" | "text" | "json" | "book" | "code";
-export type CategoryId = "all" | "daily" | "text" | "development" | "learning";
+export type IconName = "search" | "menu" | "close" | "chevrons-left" | "chevrons-right" | "arrow-right" | "briefcase" | "home" | "grid" | "check" | "info" | "memo" | "calendar" | "expense" | "text" | "json" | "book" | "code" | "roulette" | "ascii-art" | "password" | "file-diff" | "base64" | "uuid" | "jwt" | "sql" | "yaml" | "lunch-court" | "work-quest";
+export type CategoryId = "all" | "daily" | "text" | "development" | "learning" | "random" | "image";
 export type Tool = { slug: string; name: string; description: string; category: Exclude<CategoryId, "all">; icon: IconName; keywords: string[]; intro: string; tips: string[]; status: "available" | "coming-soon"; };
-export type Article = { slug: string; title: string; description: string; category: string; illustration: IconName; sections: { heading: string; paragraphs: string[]; bullets?: string[] }[]; };
+export type Article = { slug: string; title: string; description: string; toolSlugs: [string, ...string[]]; sections: { heading: string; paragraphs: string[]; bullets?: string[] }[]; };
 
 export const CATEGORIES: {id: CategoryId; label: string}[] = [
   {
@@ -23,6 +23,14 @@ export const CATEGORIES: {id: CategoryId; label: string}[] = [
   {
     "id": "learning",
     "label": "学習"
+  },
+  {
+    "id": "random",
+    "label": "抽選・ランダム"
+  },
+  {
+    "id": "image",
+    "label": "画像"
   }
 ];
 
@@ -41,9 +49,9 @@ export const TOOLS: Tool[] = [
     ],
     "intro": "アイデアや、あとで見返したいことを書き留めるメモです。タイトルと本文を保存し、グループと並び順で整理できます。",
     "tips": [
-      "短い言葉で書き留める",
-      "見つけやすいタイトルを付ける",
-      "大切なメモは別の場所にも残す"
+      "メモ一覧の「新しいメモ」を押します。",
+      "タイトルと本文を入力し、必要に応じてグループを選びます。",
+      "メモは10分ごと、またはサイト内のリンクで別ページへ移動するときに保存します。すぐに残したいときは「メモを保存」を押します。"
     ],
     "status": "available"
   },
@@ -63,9 +71,9 @@ export const TOOLS: Tool[] = [
     ],
     "intro": "日ごとの予定や作業時間を記録するカレンダーです。休憩を差し引いた実働時間と月合計を確認できます。",
     "tips": [
-      "予定と実際の時間を分ける",
-      "休憩時間も記録する",
-      "その日に行ったことを一言添える"
+      "カレンダーで記録したい日を選びます。",
+      "予定名やメモを入力します。作業時間を記録するなら、開始・終了と休憩時間も入力します。ステッカーは1日3つまで貼れます。",
+      "「この日を保存」または「変更を保存」を押します。有効な変更は「閉じる」でも保存できます。"
     ],
     "status": "available"
   },
@@ -85,9 +93,9 @@ export const TOOLS: Tool[] = [
     ],
     "intro": "収入と支出を円単位で記録し、月の合計やカテゴリ別の支出を確認できます。",
     "tips": [
-      "まず日付と金額を記録する",
-      "分類を増やしすぎない",
-      "月の終わりに振り返る"
+      "「明細追加」で日付、カテゴリ、金額、区分を指定します。メモは必要なときに入力します。",
+      "「追加」を押して登録します。登録した明細をクリックすると編集できます。",
+      "画面上部で確認したい月を選び、明細の下にある「収支グラフ」で月の合計やカテゴリ別の支出を確認します。"
     ],
     "status": "available"
   },
@@ -108,9 +116,9 @@ export const TOOLS: Tool[] = [
     ],
     "intro": "文字数を確かめたり、空白・改行・重複行を整えたりできます。入力と結果を見比べ、コピーやファイルで取り出せます。",
     "tips": [
-      "元の文章を手元に残す",
-      "空白や改行の扱いを確認する",
-      "変換後に読み返す"
+      "「変換前の入力」に文章を貼り付けます。文字数と行数は入力すると表示されます。",
+      "空行の削除など、必要な項目を選んで「選んだ処理を適用」を押します。",
+      "変換結果を確認し、「結果をコピー」または「.txtをダウンロード」で取り出します。"
     ],
     "status": "available"
   },
@@ -130,9 +138,9 @@ export const TOOLS: Tool[] = [
     ],
     "intro": "JSONの構文を確認して、字下げや圧縮を行います。数値の表記や重複キーを保持し、ブラウザ内で処理します。",
     "tips": [
-      "元のデータを残す",
-      "構文の誤りと内容の誤りを区別する",
-      "秘密情報を不用意に貼り付けない"
+      "「JSONの入力」に貼り付けるか、「JSONファイルを読み込む」を押します。",
+      "字下げを選んで「整形する」を押します。用途に応じて「圧縮する」や「構文を確認」も使えます。",
+      "整形・圧縮した結果は「結果をコピー」または「.jsonをダウンロード」で取り出せます。"
     ],
     "status": "available"
   },
@@ -153,9 +161,169 @@ export const TOOLS: Tool[] = [
     ],
     "intro": "覚えたいことを問題にして、カテゴリごとに回答できます。複数正解にも対応し、回答確定後に全選択肢と問題の解説を確認できます。",
     "tips": [
-      "確かめる内容を一つに絞る",
-      "正解の理由も書く",
-      "時間を置いて見直す"
+      "「新しい問題」を押し、カテゴリ、問題文、選択肢を入力します。",
+      "正解にチェックを入れ、必要に応じて解説を書いて「問題を保存」を押します。",
+      "「カテゴリから回答する」でカテゴリを選び、「回答を確定」を押すと判定と解説を確認できます。"
+    ],
+    "status": "available"
+  },
+  {
+    "slug": "roulette",
+    "name": "ルーレット",
+    "description": "入力した候補から1件をランダムに選ぶ",
+    "category": "random",
+    "icon": "roulette",
+    "keywords": ["ルーレット", "抽選", "ランダム"],
+    "intro": "ランチの候補や作業の順番を決めるときに使えます。入力と結果はこの画面の中だけで扱います。",
+    "tips": [
+      "候補1から順に、異なる名前を2件以上入力します。「候補欄を追加」や「削除」で枠の数を調整できます。",
+      "「回す」か、長めに回る「じっくり回す」を押します。どちらも候補ごとの当たりやすさは同じです。",
+      "回転が止まると結果が表示されます。同じ候補でもう一度回せます。"
+    ],
+    "status": "available"
+  },
+  {
+    "slug": "ascii-art",
+    "name": "アスキーアート(AA)作成",
+    "description": "画像の濃淡を文字に置き換えてアスキーアートを作る",
+    "category": "image",
+    "icon": "ascii-art",
+    "keywords": ["AA", "アスキーアート", "画像", "文字絵"],
+    "intro": "画像の輪郭や濃淡を、等幅の文字で描きます。選んだ画像はブラウザ内で変換します。",
+    "tips": [
+      "画像を選ぶか、「ダイブマンで試す」を押します。",
+      "「細かさ（横幅）」で使う文字数を変えます。濃淡の差は「コントラスト」で調整します。",
+      "Markdown対応のチャットやメモには「Markdownでコピー」を使うと、コードブロックとして貼り付けられます。「AAをコピー」では、書式付きの貼り付けに対応するアプリへ等幅フォントと行間も渡します。",
+      "文字の配置や行間を保ったまま共有したいときは、「PNGで保存」で画像にします。"
+    ],
+    "status": "available"
+  },
+  {
+    "slug": "password-generator",
+    "name": "パスワード生成",
+    "description": "文字数・文字種・記号を選んでパスワードを生成",
+    "category": "development",
+    "icon": "password",
+    "keywords": ["パスワード", "生成", "ランダム"],
+    "intro": "文字数と使う文字の種類を指定して、ブラウザ内でパスワードを作れます。",
+    "tips": [
+      "最小・最大文字数と生成する数を指定します。初期設定は24文字で1件です。",
+      "パスワードに含める文字種にチェックを入れます。記号は「詳細設定」で個別に選べます。手入力する場合は「間違えやすい文字を含めない」も使えます。",
+      "「生成する」を押します。結果は個別・一括でコピーでき、1件ずつ改行したTXTとしても保存できます。"
+    ],
+    "status": "available"
+  },
+  {
+    "slug": "file-diff",
+    "name": "ファイルDiff",
+    "description": "文章・コードを貼り付けるかファイルを読み込んで、追加・削除・変更箇所を比較",
+    "category": "development",
+    "icon": "file-diff",
+    "keywords": ["差分比較", "テキスト比較", "コード比較", "Diff"],
+    "intro": "文章、ソースコード、設定ファイルなどを左右に並べて比較します。入力と結果はブラウザ内だけで扱います。",
+    "tips": [
+      "左に変更前、右に変更後を貼り付けます。UTF-8のテキストファイルを選択するか、左右の枠へドロップすることもできます。",
+      "「比較する」を押すと、行番号付きで追加・削除・変更を表示します。変更した行は、行内で違う文字も強調します。",
+      "空白やインデントも比較します。ファイルをそのまま読み込むと、改行コードや末尾改行の違いも確認できます。"
+    ],
+    "status": "available"
+  },
+  {
+    "slug": "base64",
+    "name": "Base64変換",
+    "description": "UTF-8のテキストをBase64へ変換し、Base64からテキストに戻す",
+    "category": "development",
+    "icon": "base64",
+    "keywords": ["Base64", "Base64URL", "エンコード", "デコード"],
+    "intro": "日本語を含むテキストをBase64に変換したり、元に戻したりできます。",
+    "tips": [
+      "エンコードかデコードを選び、入力欄に内容を貼り付けます。",
+      "標準のBase64かBase64URLを選び、変換結果を確認します。"
+    ],
+    "status": "available"
+  },
+  {
+    "slug": "uuid-generator",
+    "name": "UUID生成",
+    "description": "UUID v4を1〜100件まとめて生成",
+    "category": "development",
+    "icon": "uuid",
+    "keywords": ["UUID", "GUID", "ランダム", "識別子"],
+    "intro": "テストデータなどに使うUUID v4をブラウザ内で生成します。",
+    "tips": [
+      "生成する数を1〜100件で指定して「生成する」を押します。",
+      "結果は1行に1件表示します。「一括コピー」でまとめてコピーできます。"
+    ],
+    "status": "available"
+  },
+  {
+    "slug": "jwt-decode",
+    "name": "JWTデコード",
+    "description": "JWTのヘッダーとペイロードをJSONで読み取る",
+    "category": "development",
+    "icon": "jwt",
+    "keywords": ["JWT", "JWS", "Base64URL", "認証"],
+    "intro": "JWTのヘッダーとペイロードを確認できます。署名やトークンの有効性の検証は行いません。",
+    "tips": [
+      "3つの部分に分かれたJWTを入力欄に貼り付けます。",
+      "デコードしてヘッダーとペイロードを確認します。暗号化されたJWEは対象外です。"
+    ],
+    "status": "available"
+  },
+  {
+    "slug": "sql-format",
+    "name": "SQL整形",
+    "description": "SQLを方言に合わせて改行・インデントで読みやすく整形",
+    "category": "development",
+    "icon": "sql",
+    "keywords": ["SQL", "整形", "PostgreSQL", "MySQL"],
+    "intro": "SQLをブラウザ内で整形して読みやすくします。",
+    "tips": [
+      "SQLを貼り付け、利用しているデータベースに合わせて方言を選びます。",
+      "整形結果を確認します。クエリは実行しません。"
+    ],
+    "status": "available"
+  },
+  {
+    "slug": "yaml-format",
+    "name": "YAML整形・検証",
+    "description": "YAMLの構文を確認し、インデントなどの書式を整える",
+    "category": "development",
+    "icon": "yaml",
+    "keywords": ["YAML", "整形", "検証", "インデント"],
+    "intro": "設定ファイルなどのYAMLを整形し、構文上の問題を確認できます。",
+    "tips": [
+      "YAMLを入力欄へ貼り付けます。",
+      "整形または構文検証を行います。製品固有の設定ルールは各製品で確認してください。"
+    ],
+    "status": "available"
+  },
+  {
+    "slug": "lunch-court",
+    "name": "昼メシ裁判",
+    "description": "昼ごはんの候補と推しポイントを並べて、ダイブマン裁判長に決めてもらう",
+    "category": "random",
+    "icon": "lunch-court",
+    "keywords": ["昼メシ", "ランチ", "抽選", "ダイブマン"],
+    "intro": "昼ごはんが決まらないとき、候補を並べてダイブマン裁判長に判決を出してもらえます。",
+    "tips": [
+      "2つの候補を入力します。推しポイントには、それぞれを食べたい理由を書けます。",
+      "判決を出すと、どちらか一方がランダムで選ばれます。"
+    ],
+    "status": "available"
+  },
+  {
+    "slug": "work-quest",
+    "name": "今日の作業クエスト",
+    "description": "今日の作業をRPG風の依頼書にして、終わった作業にチェックを付ける",
+    "category": "daily",
+    "icon": "work-quest",
+    "keywords": ["クエスト", "タスク", "ToDo", "作業"],
+    "intro": "今日やりたいことを最大3つ、RPG風の依頼書にまとめます。",
+    "tips": [
+      "今日取り組む作業を1〜3件入力して、依頼書を作ります。",
+      "終わった作業にチェックを付けます。すべて完了すると依頼書に「クリア」が付きます。",
+      "入力と進捗はこの画面を開いている間だけ保持します。"
     ],
     "status": "available"
   }
@@ -164,15 +332,14 @@ export const TOOLS: Tool[] = [
 export const ARTICLES: Article[] = [
   {
     "slug": "browser-storage-backup",
-    "title": "メモの保存先とバックアップ",
+    "title": "ブラウザ内の保存先とバックアップ",
     "description": "ブラウザ内の保存と、手元に残すバックアップの違いを知っておきましょう。",
-    "category": "仕事・日常",
-    "illustration": "memo",
+    "toolSlugs": ["memo", "calendar", "expense", "study-vault"],
     "sections": [
       {
         "heading": "ブラウザに残るデータとは",
         "paragraphs": [
-          "ブラウザを閉じても前のメモが残るのは、端末内にデータを保存する仕組みがあるためです。画面を表示している間だけ使うメモリとは違い、再び開いたときにも読み出せます。",
+          "ブラウザを閉じてもメモなどの記録が残るのは、端末内にデータを保存する仕組みがあるためです。画面を表示している間だけ使うメモリとは違い、再び開いたときにも読み出せます。",
           "同じ端末でも、別のブラウザや別のプロフィールでは保存先が分かれます。ほかのパソコンへ自動で同じ内容が表示されるとは限りません。"
         ]
       },
@@ -191,7 +358,7 @@ export const ARTICLES: Article[] = [
         "heading": "保存先が変わるとき",
         "paragraphs": [
           "機種変更やブラウザの変更、サイトのドメイン変更では、以前の内容をそのまま読み出せない場合があります。移行前に書き出し、移行先で内容を確認すると、記録を見失いにくくなります。",
-          "このサイトの各ツールは順次準備しています。使う際は、それぞれの画面の保存方法と案内を確認してください。"
+          "このサイトでは、ツール画面の「バックアップ・JSONの読み込み」から、保存済みの記録を書き出したり読み込んだりできます。"
         ]
       }
     ]
@@ -200,8 +367,7 @@ export const ARTICLES: Article[] = [
     "slug": "json-format-basics",
     "title": "JSON整形でできること",
     "description": "読みやすくする整形と、データの内容を確認する検証の違いを整理します。",
-    "category": "テキスト・データ",
-    "illustration": "json",
+    "toolSlugs": ["json-format"],
     "sections": [
       {
         "heading": "字下げで構造を読みやすくする",
@@ -234,8 +400,7 @@ export const ARTICLES: Article[] = [
     "slug": "work-time-records",
     "title": "作業時間の記録を続けるコツ",
     "description": "開始・終了・休憩を無理なく残し、あとから振り返りやすくするために。",
-    "category": "仕事・日常",
-    "illustration": "calendar",
+    "toolSlugs": ["calendar"],
     "sections": [
       {
         "heading": "最初は少ない項目から",
@@ -268,8 +433,7 @@ export const ARTICLES: Article[] = [
     "slug": "monthly-budget-guide",
     "title": "今月のお金のようす・判定の見方",
     "description": "月予算の設定と、トップに表示される6段階のメッセージについて。",
-    "category": "仕事・日常",
-    "illustration": "expense",
+    "toolSlugs": ["expense"],
     "sections": [
       {
         "heading": "予算を設定すると表示が変わります",
