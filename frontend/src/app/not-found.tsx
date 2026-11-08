@@ -6,7 +6,7 @@ export default function NotFound() {
       <p className="page-eyebrow">404</p>
       <h1>ページが見つかりませんでした</h1>
       <p className="page-lead">URLが変更されたか、このページはまだ公開されていません。</p>
-      <p>ホームからツールの案内や読みものを探せます。</p>
+      <p>ホームから目的のツールを探せます。</p>
       <Link className="button-link" href="/">ホームに戻る</Link>
     </section>
   );

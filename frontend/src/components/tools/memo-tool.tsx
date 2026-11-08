@@ -45,8 +45,9 @@ export function MemoTool() {
   const titleRef = useRef<HTMLInputElement>(null);
   const openedFromHome = useRef(false);
   const autosave = useRef<() => void>(() => {});
+  const pendingSave = useRef<Promise<boolean> | null>(null);
   const dirty = editor !== null && fingerprint(editor.record) !== editor.clean;
-  useUnsavedChanges(dirty);
+  useUnsavedChanges(dirty, async () => pendingSave.current ?? saveMemo());
 
   const loading = memos.loading || groups.loading;
   const storageError = memos.error || groups.error;
@@ -120,12 +121,12 @@ export function MemoTool() {
     setEditor((current) => current ? { ...current, record: { ...current.record, ...next } } : null);
     setNotice(''); setFormError('');
   }
-  function saveMemo(automatic = false) {
-    if (automatic && !canAutosaveMemo({ draft: editor?.record ?? null, dirty, busy: busy || settings !== null, unavailable, conflict })) return;
-    if (!editor || busy || unavailable || conflict || !dirty) return;
+  async function saveMemo(automatic = false): Promise<boolean> {
+    if (automatic && !canAutosaveMemo({ draft: editor?.record ?? null, dirty, busy: busy || settings !== null, unavailable, conflict })) return false;
+    if (!editor || busy || unavailable || conflict || !dirty) return false;
     const error = getMemoDraftError(editor.record);
-    if (error) { if (!automatic) setFormError(error); return; }
-    void run(async () => {
+    if (error) { if (!automatic) setFormError(error); return false; }
+    const saving = run(async () => {
       const destination = memos.records.filter(memo => memo.id !== editor.record.id && effectiveGroup(memo.groupId) === selectedGroupId);
       const changedBucket = editor.isNew || !currentStored || effectiveGroup(currentStored.groupId) !== selectedGroupId;
       // A reorder in another tab must not be overwritten by an older editor copy.
@@ -135,6 +136,9 @@ export function MemoTool() {
       if (!await memos.save(record)) return false;
       setEditor(editorFor(record)); setNotice(automatic ? 'このブラウザにメモを自動保存しました。' : 'このブラウザにメモを保存しました。'); return true;
     });
+    pendingSave.current = saving;
+    try { return await saving; }
+    finally { if (pendingSave.current === saving) pendingSave.current = null; }
   }
   function deleteMemo() {
     if (!editor || busy || unavailable || conflict) return;
@@ -249,7 +253,7 @@ export function MemoTool() {
           </div>
           <div className={styles.field}><label htmlFor="memo-body">本文</label><textarea id="memo-body" value={editor.record.body} maxLength={BODY_LIMIT} readOnly={busy || unavailable} onChange={(event) => updateDraft({ body: event.target.value })} placeholder="ここにメモを書いてください" rows={14} spellCheck={false} /><span className={styles.characterCount}>{editor.record.body.length.toLocaleString('ja-JP')} / 100,000文字</span></div>
           <div className={styles.editorActions}><div className={styles.actions}><button type="button" className="button-link" disabled={busy || unavailable || !dirty || conflict} onClick={() => saveMemo()}>{memos.saving ? '保存しています…' : 'メモを保存'}</button><button type="button" className="button-secondary" disabled={busy || unavailable || !dirty} onClick={discardChanges}>変更を破棄</button></div><button type="button" className={styles.deleteButton} disabled={busy || unavailable || conflict} onClick={deleteMemo}>{editor.isNew ? '下書きを破棄' : 'メモを削除'}</button></div>
-          <p className={styles.saveHint}>この画面を開いている間、変更を10分ごとに自動保存します。すぐ残す場合は「メモを保存」を押してください。{!editor.isNew && <> 最終保存：{formatTime(editor.record.updatedAt)}</>}</p>
+          <p className={styles.saveHint}>変更は10分ごと、またはサイト内のリンクで別ページへ移動するときに保存します。{!editor.isNew && <> 最終保存：{formatTime(editor.record.updatedAt)}</>}</p>
         </> : <div className={styles.emptyEditor}><h2>メモを書き留めましょう</h2><p>一覧からメモを選ぶか、「新しいメモ」を押してください。</p><p>編集内容は10分ごとに自動保存します。すぐ残したいときは手動でも保存できます。</p></div>}
       </div>
     </div>

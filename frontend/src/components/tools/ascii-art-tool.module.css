@@ -1,0 +1,37 @@
+.tool { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 20px; }
+.controls, .output { min-width: 0; margin: 0; padding: 18px; border: 1px solid var(--line); border-radius: 6px; }
+.controls { background: #f6f8fc; }
+.panelTitle, .controls label { color: var(--navy); font-weight: 700; }
+.panelTitle { display: block; margin: 0 0 8px; }
+.controls > label { display: block; }
+.controls input { display: block; width: 100%; margin-top: 6px; accent-color: var(--blue); }
+.slider { margin-top: 16px; }
+.slider span { float: right; color: var(--muted); font-size: 13px; font-weight: 400; }
+.hint { margin: 6px 0 10px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.error { color: #9a433d; font-size: 13px; }
+.output { container-type: inline-size; }
+.output textarea {
+  --preview-height: 480px;
+  display: block;
+  width: 100%;
+  height: var(--preview-height);
+  padding: 12px;
+  margin-bottom: 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  resize: vertical;
+  background: #fff;
+  color: #111827;
+  font: 12px/1 ui-monospace, monospace;
+  /* 等幅文字の幅を高さの約0.6倍として、プレビューの横幅と高さに収める。 */
+  font-size: min(
+    calc((min(100cqw, 612px) - 44px) / var(--aa-columns, 80) / 0.6),
+    calc((var(--preview-height) - 26px) / var(--aa-rows, 32))
+  );
+}
+.copyActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.tool button:disabled { opacity: .55; }
+@media (max-width: 900px) {
+  .tool { grid-template-columns: minmax(0, 1fr); }
+  .controls, .output { padding: 14px; }
+}
