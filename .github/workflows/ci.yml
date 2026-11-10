@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  frontend:
+    name: Frontend checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - run: ./scripts/npm.sh ci
+      - run: ./scripts/npm.sh test
+      - run: ./scripts/npm.sh run typecheck
+      - run: ./scripts/npm.sh run build
+
+  infrastructure:
+    name: CDK checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12'
+      - run: ./infrastructure/cdk.sh setup
+      - run: ./infrastructure/cdk.sh test
+      - name: Synthesize CloudFormation
+        env:
+          USE_IMMUTABLE_SUBJECT: ${{ vars.OIDC_IMMUTABLE_SUBJECT }}
+          GITHUB_OWNER_ID: ${{ github.repository_owner_id }}
+        run: |
+          args=(-c "github_repository=$GITHUB_REPOSITORY")
+          if [[ "$USE_IMMUTABLE_SUBJECT" == true ]]; then
+            args+=(-c "github_owner_id=$GITHUB_OWNER_ID" -c "github_repository_id=$GITHUB_REPOSITORY_ID")
+          fi
+          ./infrastructure/cdk.sh synth DaitaiWebBeta --no-lookups --quiet "${args[@]}"
