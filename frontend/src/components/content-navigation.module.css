@@ -1,0 +1,10 @@
+.navigation { display: flex; gap: 4px; padding: 0 32px; border-bottom: 1px solid #d8e1ed; overflow-x: auto; background: #fff; scrollbar-width: thin; }
+.navigation a { position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 10px 20px; color: #5b6c81; font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.navigation a:hover { color: #164f8c; background: #f6f9fd; }
+.navigation a[aria-current="page"] { color: #174f88; }
+.navigation a[aria-current="page"]::after { content: ''; position: absolute; height: 3px; bottom: 0; left: 16px; right: 16px; border-radius: 2px 2px 0 0; background: #316da8; }
+.navigation a:focus-visible { outline-offset: -4px; }
+@media (max-width: 767px) {
+  .navigation { padding-inline: 12px; }
+  .navigation a { min-height: 43px; padding: 9px 17px; font-size: 12px; }
+}

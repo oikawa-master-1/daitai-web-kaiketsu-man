@@ -1,0 +1,1 @@
+export const MAX_FORMATTER_INPUT_LENGTH = 50_000;

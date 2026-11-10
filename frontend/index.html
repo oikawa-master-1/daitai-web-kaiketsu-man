@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Standalone App</title>
+    <link rel="icon" type="image/png" href="../image/favicon_png.png">
+    <link rel="stylesheet" href="style.css?v=20260904-responsive-layout">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="app-layout">
+        <header class="compact-app-bar">
+            <strong>AppMenu</strong>
+            <button id="sidebarMenuToggle" class="compact-menu-toggle" type="button" aria-controls="appSidebar" aria-expanded="false" aria-label="メニューを開く" title="メニューを開く">
+                <span aria-hidden="true">☰</span>
+            </button>
+        </header>
+        <!-- Sidebar -->
+        <aside id="appSidebar" class="sidebar">
+            <div class="sidebar-header">
+                <h2>AppMenu</h2>
+                <button id="projectRootConnectBtn" class="project-root-connect-btn" type="button" title="daitai-web-kaiketsu-man フォルダを一度だけ選択します">
+                    <span class="project-root-connect-icon" aria-hidden="true">🔗</span>
+                    <span id="projectRootConnectText" class="project-root-connect-text">PJ一括接続</span>
+                </button>
+                <span id="projectRootStatus" class="project-root-status">未接続</span>
+            </div>
+            <nav class="sidebar-nav">
+                <ul>
+                    <li data-tab-item="calendar">
+                        <a href="#" id="menu-calendar">
+                            <span class="icon">📅</span>
+                            <span class="text">カレンダー</span>
+                        </a>
+                    </li>
+                    <li data-tab-item="expense">
+                        <a href="#" id="menu-expense">
+                            <span class="icon">💴</span>
+                            <span class="text">支出管理</span>
+                        </a>
+                    </li>
+                    <li class="active" data-tab-item="memo">
+                        <a href="#" id="menu-memo">
+                            <span class="icon">📝</span>
+                            <span class="text">メモ</span>
+                        </a>
+                    </li>
+                    <li data-tab-item="markdown-notes">
+                        <a href="#" id="menu-markdown-notes">
+                            <span class="icon">📒</span>
+                            <span class="text">備忘録</span>
+                        </a>
+                    </li>
+                    <li data-tab-item="technical-blog">
+                        <a href="#" id="menu-technical-blog">
+                            <span class="icon">📰</span>
+                            <span class="text">技術ブログ</span>
+                        </a>
+                    </li>
+                    <li data-tab-item="knowledge">
+                        <a href="#" id="menu-knowledge">
+                            <span class="icon">🧠</span>
+                            <span class="text">ナレッジ</span>
+                        </a>
+                    </li>
+                    <li data-tab-item="study-vault">
+                        <a href="#" id="menu-study-vault">
+                            <span class="icon">📚</span>
+                            <span class="text">StudyVault</span>
+                        </a>
+                    </li>
+                    <li data-tab-item="agent">
+                        <a href="#" id="menu-agent">
+                            <span class="icon">⚙️</span>
+                            <span class="text">AGENT</span>
+                        </a>
+                    </li>
+                    <li data-tab-item="project-map">
+                        <a href="#" id="menu-project-map">
+                            <span class="icon">🗺️</span>
+                            <span class="text">PJマップ</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </aside>
+        <button id="sidebarBackdrop" class="sidebar-backdrop" type="button" tabindex="-1" aria-label="メニューを閉じる"></button>
+
+        <!-- Main Content Area -->
+        <div class="main-area">
+            <div class="tab-view active" id="memoView">
+                <div class="memo-layout">
+                <!-- Note List Panel -->
+                <div class="note-list-panel">
+                    <div class="panel-header">
+                        <div class="header-top">
+                            <h3>メモ一覧</h3>
+                            <div style="display: flex; gap: 0.35rem; align-items: center;">
+                                <button id="deleteNoteBtn" class="btn-icon" title="現在のメモを削除">🗑</button>
+                                <button id="newNoteBtn" class="btn-icon" title="新規作成">＋</button>
+                            </div>
+                        </div>
+                        <button id="connectFolderBtn" class="btn-secondary btn-small" style="width: 100%; margin-top: 0.5rem;" title="データフォルダを選択してください" hidden>フォルダを選択</button>
+                    </div>
+                    <ul class="note-list" id="noteList">
+                        <li style="padding: 1rem; color: #94a3b8; font-size: 0.85rem; text-align: center;">
+                            右側のエディタで<br>すぐにメモを始められます。<br><br>保存ボタンを押すか、<br>上のボタンから保存先を<br>選択してください。
+                        </li>
+                    </ul>
+                    <div id="noteGroupPopover" class="note-group-popover" hidden role="dialog" aria-labelledby="noteGroupPopoverTitle">
+                        <p id="noteGroupPopoverTitle" class="note-group-popover-title">グループの設定</p>
+                        <div class="note-group-popover-field">
+                            <span class="note-group-popover-label">色（左のラベル）</span>
+                            <div class="note-group-color-row">
+                                <span id="noteGroupColorLeader" class="note-group-popover-leader" aria-hidden="true"></span>
+                                <input type="color" id="noteGroupColorInput" class="note-group-color-input" title="グループ色">
+                                <span class="note-group-popover-hint">一覧左端の色帯と見本に反映されます</span>
+                            </div>
+                            <span class="note-group-popover-label">標準色</span>
+                            <div id="noteGroupStandardColors" class="note-group-standard-colors" role="group" aria-label="標準色から選ぶ"></div>
+                        </div>
+                        <div class="note-group-popover-field">
+                            <label class="note-group-popover-label" for="noteGroupNameInput">名前</label>
+                            <input type="text" id="noteGroupNameInput" class="analysis-input" maxlength="80" autocomplete="off">
+                        </div>
+                        <div class="note-group-popover-actions">
+                            <button type="button" id="noteGroupPopoverDelete" class="btn-secondary btn-small note-group-delete-btn">削除</button>
+                            <button type="button" id="noteGroupPopoverSave" class="btn-primary btn-small">保存</button>
+                            <button type="button" id="noteGroupPopoverClose" class="btn-secondary btn-small">閉じる</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Editor Panel -->
+                <div class="editor-panel">
+                    <div class="editor-toolbar">
+                        <button id="saveNoteBtn" class="btn-primary btn-small">保存</button>
+                        <span id="saveStatus" class="save-status"></span>
+                    </div>
+                    <input type="text" id="noteTitle" class="note-title-input" placeholder="メモのタイトル...">
+                    <div class="note-group-row">
+                        <label class="note-group-label" for="noteGroupSelect">グループ</label>
+                        <select id="noteGroupSelect" class="analysis-select note-group-select"></select>
+                        <button type="button" id="addMemoGroupBtn" class="btn-secondary btn-small" title="グループを追加">＋</button>
+                    </div>
+                    <textarea class="editor-content" id="editor" placeholder="ここにメモを入力してください..."></textarea>
+                </div>
+            </div>
+            </div>
+            <div class="tab-view" id="markdownNotesView">
+                <div class="markdown-notes-layout">
+                    <div class="markdown-list-panel">
+                        <div class="panel-header">
+                            <div class="header-top">
+                                <h3>備忘録</h3>
+                                <button id="newMarkdownNoteBtn" class="btn-icon" title="新規Markdown">＋</button>
+                            </div>
+                        </div>
+                        <ul class="note-list" id="markdownNoteList"></ul>
+                        <div id="markdownGroupPopover" class="note-group-popover" hidden role="dialog" aria-labelledby="markdownGroupPopoverTitle">
+                            <p id="markdownGroupPopoverTitle" class="note-group-popover-title">グループの設定</p>
+                            <div class="note-group-popover-field">
+                                <span class="note-group-popover-label">色（左のラベル）</span>
+                                <div class="note-group-color-row">
+                                    <span id="markdownGroupColorLeader" class="note-group-popover-leader" aria-hidden="true"></span>
+                                    <input type="color" id="markdownGroupColorInput" class="note-group-color-input" title="グループ色">
+                                    <span class="note-group-popover-hint">一覧左端の色帯と見本に反映されます</span>
+                                </div>
+                                <span class="note-group-popover-label">標準色</span>
+                                <div id="markdownGroupStandardColors" class="note-group-standard-colors" role="group" aria-label="標準色から選ぶ"></div>
+                            </div>
+                            <div class="note-group-popover-field">
+                                <label class="note-group-popover-label" for="markdownGroupNameInput">名前</label>
+                                <input type="text" id="markdownGroupNameInput" class="analysis-input" maxlength="80" autocomplete="off">
+                            </div>
+                            <div class="note-group-popover-actions">
+                                <button type="button" id="markdownGroupPopoverDelete" class="btn-secondary btn-small note-group-delete-btn">削除</button>
+                                <button type="button" id="markdownGroupPopoverSave" class="btn-primary btn-small">保存</button>
+                                <button type="button" id="markdownGroupPopoverClose" class="btn-secondary btn-small">閉じる</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="markdown-editor-panel">
+                        <div class="markdown-toolbar">
+                            <div class="markdown-mode-tabs" role="tablist" aria-label="備忘録の表示モード">
+                                <button type="button" class="markdown-mode-btn active" data-md-mode="edit">編集</button>
+                                <button type="button" class="markdown-mode-btn" data-md-mode="preview">プレビュー</button>
+                                <button type="button" class="markdown-mode-btn" data-md-mode="split">分割</button>
+                            </div>
+                            <div class="markdown-actions">
+                                <button id="saveMarkdownNoteBtn" class="btn-primary btn-small" type="button">保存</button>
+                                <button id="deleteMarkdownNoteBtn" class="btn-secondary btn-small" type="button">削除</button>
+                                <span id="markdownStatus" class="save-status"></span>
+                            </div>
+                        </div>
+                        <input type="text" id="markdownNoteTitle" class="note-title-input" placeholder="ファイル名（例: work-log.md）">
+                        <div class="note-group-row">
+                            <label class="note-group-label" for="markdownGroupSelect">グループ</label>
+                            <select id="markdownGroupSelect" class="analysis-select note-group-select"></select>
+                            <button type="button" id="addMarkdownGroupBtn" class="btn-secondary btn-small" title="備忘録グループを追加">＋</button>
+                        </div>
+                        <div class="markdown-workspace" id="markdownWorkspace">
+                            <textarea id="markdownEditor" class="markdown-editor" placeholder="# 備忘録&#10;&#10;- メモを書いてください"></textarea>
+                            <div id="markdownPreview" class="markdown-preview"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="tab-view" id="technicalBlogView">
+                <div class="markdown-notes-layout technical-blog-layout">
+                    <div class="markdown-list-panel">
+                        <div class="panel-header">
+                            <div class="header-top">
+                                <h3>記事一覧</h3>
+                                <button type="button" id="newTechnicalBlogBtn" class="btn-icon" title="新規記事" aria-label="新規記事">＋</button>
+                            </div>
+                            <button type="button" id="technicalBlogConnectFolderBtn" class="btn-secondary btn-small technical-blog-connect-btn" hidden>技術ブログフォルダ接続</button>
+                            <p class="technical-blog-path">knowledge-base/technical-blog/*.md</p>
+                        </div>
+                        <ul class="note-list" id="technicalBlogList"></ul>
+                    </div>
+                    <div class="markdown-editor-panel">
+                        <div class="markdown-toolbar">
+                            <div class="markdown-mode-tabs" role="tablist" aria-label="技術ブログの表示モード">
+                                <button type="button" class="markdown-mode-btn active" data-blog-mode="edit">編集</button>
+                                <button type="button" class="markdown-mode-btn" data-blog-mode="preview">プレビュー</button>
+                                <button type="button" class="markdown-mode-btn" data-blog-mode="split">分割</button>
+                            </div>
+                            <div class="markdown-actions">
+                                <button id="saveTechnicalBlogBtn" class="btn-primary btn-small" type="button">保存</button>
+                                <button id="deleteTechnicalBlogBtn" class="btn-secondary btn-small" type="button">削除</button>
+                                <span id="technicalBlogStatus" class="save-status"></span>
+                            </div>
+                        </div>
+                        <input type="text" id="technicalBlogFileName" class="note-title-input" placeholder="ファイル名（例: github-gh-auth.md）" spellcheck="false">
+                        <div class="markdown-workspace" id="technicalBlogWorkspace">
+                            <textarea id="technicalBlogEditor" class="markdown-editor" placeholder="# 記事タイトル"></textarea>
+                            <div id="technicalBlogPreview" class="markdown-preview"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="tab-view" id="knowledgeView">
+                <div class="knowledge-layout">
+                    <div class="analysis-header">
+                        <h3>ナレッジ</h3>
+                        <p>MTG記録やメモを取り込み、参照用の情報として整理・保持します。</p>
+                    </div>
+                    <div class="knowledge-content">
+                        <div class="attachment-card">
+                            <h4>MTG/メモの取り込み</h4>
+                            <p class="attachment-desc">テキストファイルを読み込み、ナレッジに保存します（複数選択可）。</p>
+                            <input id="knowledgeFileInput" class="analysis-input file-input" type="file" multiple accept=".txt,.md,.csv,.json,.log,.yaml,.yml">
+                            <div class="analysis-actions" style="margin-top: 0.6rem;">
+                                <button id="importKnowledgeBtn" class="btn-primary btn-small" type="button">取り込み</button>
+                                <span id="knowledgeStatus" class="inline-status"></span>
+                            </div>
+                        </div>
+                        <div class="attachment-card">
+                            <h4>手動ナレッジ追加</h4>
+                            <div class="ai-setting-field">
+                                <label class="analysis-label" for="knowledgeTitleInput">タイトル</label>
+                                <input id="knowledgeTitleInput" class="analysis-input" type="text" placeholder="例: 2026-03-18 定例MTG">
+                            </div>
+                            <div class="ai-setting-field" style="margin-top: 0.5rem;">
+                                <label class="analysis-label" for="knowledgeBodyInput">本文</label>
+                                <textarea id="knowledgeBodyInput" class="analysis-textarea prompt-input" placeholder="ナレッジ本文を入力"></textarea>
+                            </div>
+                            <div class="analysis-actions" style="margin-top: 0.5rem;">
+                                <button id="addKnowledgeBtn" class="btn-primary btn-small" type="button">追加</button>
+                                <button id="clearKnowledgeBtn" class="btn-secondary btn-small" type="button">全削除</button>
+                            </div>
+                        </div>
+                        <div class="knowledge-list" id="knowledgeList">
+                            <div class="chat-empty">ナレッジはまだありません。</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="tab-view" id="calendarView">
+                <div class="calendar-layout">
+                    <div class="analysis-header calendar-header">
+                        <div>
+                            <h3>カレンダー</h3>
+                            <p>日ごとの作業時間と短いメモを残します。カレンダー上の表示は固定幅で崩れないようにしています。</p>
+                        </div>
+                    </div>
+                    <div class="calendar-content">
+                        <div class="calendar-toolbar">
+                            <h4 id="calendarMonthLabel" class="calendar-month-label"></h4>
+                            <div class="calendar-month-controls">
+                                <button type="button" id="calendarPrevMonthBtn" class="btn-secondary btn-small">前月</button>
+                                <button type="button" id="calendarTodayBtn" class="btn-secondary btn-small">今日</button>
+                                <button type="button" id="calendarNextMonthBtn" class="btn-secondary btn-small">翌月</button>
+                                <button type="button" id="calendarConnectFolderBtn" class="btn-secondary btn-small" hidden>record/calendar 接続</button>
+                            </div>
+                        </div>
+                        <div class="calendar-main">
+                            <div class="calendar-grid-wrap">
+                                <div class="calendar-summary-row">
+                                    <div id="calendarWorkTotal" class="calendar-work-total">今月 実働 0時間</div>
+                                </div>
+                                <div class="calendar-weekdays" aria-hidden="true">
+                                    <span class="calendar-weekday-sunday">日</span>
+                                    <span>月</span>
+                                    <span>火</span>
+                                    <span>水</span>
+                                    <span>木</span>
+                                    <span>金</span>
+                                    <span class="calendar-weekday-saturday">土</span>
+                                </div>
+                                <div id="calendarGrid" class="calendar-grid" aria-label="作業カレンダー"></div>
+                            </div>
+                            <div class="calendar-entry-panel">
+                                <div class="calendar-entry-head">
+                                    <span class="analysis-label">選択日</span>
+                                    <strong id="calendarSelectedDateLabel"></strong>
+                                </div>
+                                <div class="ai-setting-field">
+                                    <label class="analysis-label" for="calendarWorkTimeInput">作業時間</label>
+                                    <input id="calendarWorkTimeInput" class="analysis-input" type="text" maxlength="11" placeholder="9:00~18:00" autocomplete="off">
+                                </div>
+                                <div class="ai-setting-field">
+                                    <label class="analysis-label" for="calendarBreakTimeInput">休憩時間</label>
+                                    <input id="calendarBreakTimeInput" class="analysis-input" type="text" maxlength="5" placeholder="1H / 0.45" autocomplete="off">
+                                </div>
+                                <div class="ai-setting-field">
+                                    <label class="analysis-label" for="calendarMemoInput">メモ（200文字まで）</label>
+                                    <textarea id="calendarMemoInput" class="analysis-input calendar-memo-input" maxlength="200" rows="5" placeholder="例: 設計書整理" autocomplete="off"></textarea>
+                                </div>
+                                <div class="analysis-actions">
+                                    <button id="calendarSaveBtn" class="btn-primary btn-small" type="button">保存</button>
+                                    <button id="calendarClearBtn" class="btn-secondary btn-small" type="button">クリア</button>
+                                    <span id="calendarStatus" class="inline-status"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="tab-view" id="expenseView">
+                <div class="expense-layout">
+                    <div class="analysis-header expense-header">
+                        <div>
+                            <h3>支出管理</h3>
+                            <p>月ごとの収入・支出・残高を確認しながら、明細を1行ずつ追加します。</p>
+                        </div>
+                    </div>
+                    <div class="expense-content">
+                        <div class="expense-toolbar">
+                            <div class="expense-month-nav">
+                                <button type="button" id="expenseMonthPickerToggle" class="btn-secondary btn-small" title="月を選択" aria-expanded="false">…</button>
+                                <button type="button" id="expensePrevMonthBtn" class="btn-secondary btn-small">先月</button>
+                                <button type="button" id="expenseThisMonthBtn" class="btn-secondary btn-small">今月</button>
+                                <button type="button" id="expenseNextMonthBtn" class="btn-secondary btn-small">来月</button>
+                            </div>
+                            <h4 id="expenseMonthLabel" class="expense-month-label"></h4>
+                            <span id="expenseStatus" class="inline-status"></span>
+                            <div id="expenseMonthPickerPanel" class="expense-month-picker-panel" hidden>
+                                <label class="analysis-label" for="expenseMonthInput">表示月</label>
+                                <div class="expense-month-picker-row">
+                                    <input id="expenseMonthInput" class="analysis-input" type="month">
+                                    <button type="button" id="expenseMonthApplyBtn" class="btn-primary btn-small">移動</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="expense-summary-grid" aria-label="月次集計">
+                            <div class="expense-summary-card income">
+                                <span>収入合計</span>
+                                <strong id="expenseIncomeTotal">¥0</strong>
+                            </div>
+                            <div class="expense-summary-card expense">
+                                <span>支出合計</span>
+                                <strong id="expenseSpendingTotal">¥0</strong>
+                            </div>
+                            <div class="expense-summary-card balance">
+                                <span>残高</span>
+                                <strong id="expenseBalanceTotal">¥0</strong>
+                            </div>
+                        </div>
+                        <div class="expense-workspace">
+                            <section class="expense-entry-panel">
+                                <div class="expense-panel-head">
+                                    <h4>明細追加</h4>
+                                    <span class="expense-storage-path">record/expense/expenses.json</span>
+                                </div>
+                                <div class="expense-entry-form">
+                                    <div class="ai-setting-field">
+                                        <label class="analysis-label" for="expenseDateInput">日付</label>
+                                        <input id="expenseDateInput" class="analysis-input" type="date">
+                                    </div>
+                                    <div class="ai-setting-field">
+                                        <label class="analysis-label" for="expenseCategorySelect">カテゴリ</label>
+                                        <select id="expenseCategorySelect" class="analysis-select"></select>
+                                    </div>
+                                    <div class="ai-setting-field expense-memo-field">
+                                        <label class="analysis-label" for="expenseMemoInput">メモ</label>
+                                        <input id="expenseMemoInput" class="analysis-input" type="text" maxlength="80" placeholder="例: 昼食" autocomplete="off">
+                                    </div>
+                                    <div class="ai-setting-field">
+                                        <label class="analysis-label" for="expenseAmountInput">金額</label>
+                                        <input id="expenseAmountInput" class="analysis-input" type="number" min="0" step="1" inputmode="numeric" placeholder="0">
+                                    </div>
+                                    <div class="ai-setting-field">
+                                        <label class="analysis-label" for="expenseTypeSelect">区分</label>
+                                        <select id="expenseTypeSelect" class="analysis-select">
+                                            <option value="expense">支出</option>
+                                            <option value="income">収入</option>
+                                        </select>
+                                    </div>
+                                    <button type="button" id="addExpenseEntryBtn" class="btn-primary btn-small expense-add-btn">追加</button>
+                                </div>
+                                <div id="expenseEntryList" class="expense-entry-list"></div>
+                            </section>
+                            <aside class="expense-category-panel">
+                                <div class="expense-panel-head">
+                                    <h4>カテゴリ</h4>
+                                    <span id="expenseCategoryCount" class="expense-count">0件</span>
+                                </div>
+                                <div class="expense-category-add-row">
+                                    <input id="expenseNewCategoryInput" class="analysis-input" type="text" maxlength="30" placeholder="カテゴリ名" autocomplete="off">
+                                    <button type="button" id="addExpenseCategoryBtn" class="btn-secondary btn-small">作成</button>
+                                </div>
+                                <div id="expenseCategoryList" class="expense-category-list"></div>
+                            </aside>
+                        </div>
+                        <section class="expense-chart-panel">
+                            <div class="expense-panel-head">
+                                <h4>収支グラフ</h4>
+                                <span id="expenseChartSummary" class="expense-chart-summary"></span>
+                            </div>
+                            <div id="expenseChart" class="expense-chart"></div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+            <div class="tab-view" id="studyVaultView">
+                <div class="analysis-layout study-vault-layout">
+                    <div class="analysis-header">
+                        <h3>StudyVault</h3>
+                        <p>カテゴリ別に問題を登録し、一問ずつ解いて知識を定着させます。</p>
+                    </div>
+                    <div class="analysis-content study-vault-content">
+                        <div class="study-vault-toolbar">
+                            <button id="studyVaultConnectFolderBtn" class="btn-secondary btn-small" type="button" hidden>StudyVaultフォルダ接続</button>
+                            <span id="studyVaultStatus" class="inline-status"></span>
+                        </div>
+                        <div class="study-vault-workspace">
+                            <aside class="study-category-sidebar" aria-label="問題カテゴリ">
+                                <button id="studyVaultHomeBtn" class="study-home-btn active" type="button" aria-pressed="true">
+                                    <span>問題登録ホーム</span>
+                                    <span class="study-home-icon" aria-hidden="true">＋</span>
+                                </button>
+                                <div class="study-vault-panel-head">
+                                    <h4>カテゴリ</h4>
+                                    <span id="studyCategoryCount" class="study-question-count">0件</span>
+                                </div>
+                                <div class="study-category-add-row">
+                                    <input id="studyNewCategoryInput" class="analysis-input" type="text" maxlength="40" placeholder="新しいカテゴリ" autocomplete="off">
+                                    <button id="addStudyCategoryBtn" class="btn-primary btn-small" type="button">追加</button>
+                                </div>
+                                <div id="studyCategoryList" class="study-category-list"></div>
+                            </aside>
+                            <main class="study-vault-main">
+                                <section id="studyRegistrationPanel" class="study-vault-panel study-registration-panel">
+                                <div class="study-vault-panel-head">
+                                    <h4>問題登録</h4>
+                                    <span id="studyQuestionCount" class="study-question-count">0問</span>
+                                </div>
+                                <div class="ai-setting-field">
+                                    <label class="analysis-label" for="studyQuestionCategorySelect">追加先カテゴリ</label>
+                                    <select id="studyQuestionCategorySelect" class="analysis-select"></select>
+                                </div>
+                                <div class="ai-setting-field">
+                                    <label class="analysis-label" for="studyQuestionInput">問題文</label>
+                                    <textarea id="studyQuestionInput" class="analysis-textarea study-question-input" placeholder="覚えたい問題文を入力"></textarea>
+                                </div>
+                                <div class="study-choice-form">
+                                    <label class="analysis-label" for="studyChoice1Input">選択肢と補足説明</label>
+                                    <div class="study-choice-edit-row" data-choice-row-index="0">
+                                        <input id="studyChoice1Input" class="analysis-input study-choice-input" type="text" data-choice-index="0" placeholder="選択肢1" autocomplete="off">
+                                        <textarea class="analysis-textarea study-choice-explanation-input" data-choice-index="0" rows="3" placeholder="選択肢1の補足説明"></textarea>
+                                    </div>
+                                    <div class="study-choice-edit-row" data-choice-row-index="1">
+                                        <input id="studyChoice2Input" class="analysis-input study-choice-input" type="text" data-choice-index="1" placeholder="選択肢2" autocomplete="off">
+                                        <textarea class="analysis-textarea study-choice-explanation-input" data-choice-index="1" rows="3" placeholder="選択肢2の補足説明"></textarea>
+                                    </div>
+                                    <div class="study-choice-edit-row" data-choice-row-index="2">
+                                        <input id="studyChoice3Input" class="analysis-input study-choice-input" type="text" data-choice-index="2" placeholder="選択肢3" autocomplete="off">
+                                        <textarea class="analysis-textarea study-choice-explanation-input" data-choice-index="2" rows="3" placeholder="選択肢3の補足説明"></textarea>
+                                    </div>
+                                    <div class="study-choice-edit-row" data-choice-row-index="3">
+                                        <input id="studyChoice4Input" class="analysis-input study-choice-input" type="text" data-choice-index="3" placeholder="選択肢4" autocomplete="off">
+                                        <textarea class="analysis-textarea study-choice-explanation-input" data-choice-index="3" rows="3" placeholder="選択肢4の補足説明"></textarea>
+                                    </div>
+                                    <div class="study-choice-edit-row" data-choice-row-index="4" hidden>
+                                        <input id="studyChoice5Input" class="analysis-input study-choice-input" type="text" data-choice-index="4" placeholder="選択肢5" autocomplete="off">
+                                        <textarea class="analysis-textarea study-choice-explanation-input" data-choice-index="4" rows="3" placeholder="選択肢5の補足説明"></textarea>
+                                    </div>
+                                    <div class="study-choice-edit-row" data-choice-row-index="5" hidden>
+                                        <input id="studyChoice6Input" class="analysis-input study-choice-input" type="text" data-choice-index="5" placeholder="選択肢6" autocomplete="off">
+                                        <textarea class="analysis-textarea study-choice-explanation-input" data-choice-index="5" rows="3" placeholder="選択肢6の補足説明"></textarea>
+                                    </div>
+                                    <div class="study-choice-count-actions">
+                                        <button id="addStudyChoiceBtn" class="btn-secondary btn-small" type="button">＋ 選択肢を追加</button>
+                                        <button id="removeStudyChoiceBtn" class="btn-secondary btn-small" type="button" disabled>− 末尾を削除</button>
+                                    </div>
+                                </div>
+                                <div class="ai-setting-field study-correct-answer-field">
+                                    <span class="analysis-label" id="studyCorrectAnswerLabel">正解（複数選択可）</span>
+                                    <div class="study-correct-answer-grid" role="group" aria-labelledby="studyCorrectAnswerLabel">
+                                        <label class="study-correct-answer-option"><input class="study-correct-answer-input" type="checkbox" value="0">選択肢1</label>
+                                        <label class="study-correct-answer-option"><input class="study-correct-answer-input" type="checkbox" value="1">選択肢2</label>
+                                        <label class="study-correct-answer-option"><input class="study-correct-answer-input" type="checkbox" value="2">選択肢3</label>
+                                        <label class="study-correct-answer-option"><input class="study-correct-answer-input" type="checkbox" value="3">選択肢4</label>
+                                        <label class="study-correct-answer-option" hidden><input class="study-correct-answer-input" type="checkbox" value="4" disabled>選択肢5</label>
+                                        <label class="study-correct-answer-option" hidden><input class="study-correct-answer-input" type="checkbox" value="5" disabled>選択肢6</label>
+                                    </div>
+                                </div>
+                                <div class="ai-setting-field study-overall-explanation-field">
+                                    <label class="analysis-label" for="studyOverallExplanationInput">問題全体の説明</label>
+                                    <textarea id="studyOverallExplanationInput" class="analysis-textarea study-overall-explanation-input" rows="6" placeholder="回答後に表示する問題全体の説明"></textarea>
+                                </div>
+                                <div class="analysis-actions study-registration-actions">
+                                    <button id="addStudyQuestionBtn" class="btn-primary btn-small" type="button">登録</button>
+                                    <button id="clearStudyQuestionFormBtn" class="btn-secondary btn-small" type="button">クリア</button>
+                                </div>
+                                <div id="studyQuestionList" class="study-question-list">
+                                    <div class="chat-empty">問題はまだありません。</div>
+                                </div>
+                                </section>
+                                <section id="studyQuizPanel" class="study-vault-panel study-quiz-panel" hidden>
+                                <div class="study-vault-panel-head">
+                                    <h4>問題を解く</h4>
+                                    <div class="study-quiz-meta">
+                                        <span id="studyQuizCategoryName" class="study-category-badge">未分類</span>
+                                        <span id="studyQuizProgress" class="study-question-count">0 / 0</span>
+                                    </div>
+                                </div>
+                                <div class="study-quiz-workspace">
+                                    <aside class="study-quiz-question-nav" aria-label="問題一覧">
+                                        <h5>問題一覧</h5>
+                                        <div id="studyQuizQuestionList" class="study-quiz-question-list"></div>
+                                    </aside>
+                                    <div class="study-quiz-body">
+                                        <div id="studyQuizPrompt" class="study-quiz-prompt">問題を登録するとここに表示されます。</div>
+                                        <div id="studyQuizResult" class="study-quiz-result-slot" aria-live="polite"></div>
+                                        <div id="studyQuizChoices" class="study-quiz-choices"></div>
+                                        <button id="studySubmitAnswerBtn" class="btn-primary study-submit-answer-btn" type="button" disabled>回答する</button>
+                                        <div id="studyQuizFeedback" class="study-quiz-feedback" aria-live="polite"></div>
+                                        <div class="analysis-actions">
+                                            <button id="prevStudyQuestionBtn" class="btn-secondary btn-small" type="button">前へ</button>
+                                            <button id="nextStudyQuestionBtn" class="btn-primary btn-small" type="button">次へ</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                </section>
+                            </main>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="tab-view" id="agentView">
+                <div class="analysis-layout agent-layout">
+                    <div class="analysis-header">
+                        <h3>AGENT</h3>
+                        <p>このアプリと実装作業の前提ルールを管理します。保存先はPJルート直下の AGENTS.md です。</p>
+                    </div>
+                    <div class="analysis-content agent-content">
+                        <div class="agent-toolbar">
+                            <button id="agentConnectFolderBtn" class="btn-secondary btn-small" type="button" hidden>PJルート接続</button>
+                            <button id="saveAgentBtn" class="btn-primary btn-small" type="button">保存</button>
+                            <button id="reloadAgentBtn" class="btn-secondary btn-small" type="button">再読込</button>
+                            <span id="agentStatus" class="inline-status"></span>
+                        </div>
+                        <label class="analysis-label" for="agentEditor">AGENTS.md</label>
+                        <textarea id="agentEditor" class="analysis-textarea agent-editor" spellcheck="false"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="tab-view" id="projectMapView">
+                <div id="projectMapRoot" class="project-map-layout">
+                    <div class="analysis-header project-map-header">
+                        <div class="project-map-header-top">
+                            <div>
+                                <h3>PJマップ</h3>
+                                <p>プロジェクト構成・フロー・API の参照データを、view 切替型で見やすく表示します。</p>
+                            </div>
+                            <div class="project-map-header-actions">
+                                <a class="btn-secondary btn-small pj-template-link" href="data/project-flow-map/project-flow-map-template.json" download>テンプレートDL</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="projectMapFileFallback" class="project-map-fallback">
+                        <p class="pj-map-fallback-text">
+                            PJマップのデータは同梱していません。表示するJSONファイルを下から選択してください。
+                            初めて作成する場合は「テンプレートDL」を利用できます。
+                        </p>
+                        <p class="pj-map-fallback-text">推奨テンプレートは <code>data/project-flow-map/project-flow-map-template.json</code> です。</p>
+                        <label class="analysis-label" for="projectMapFileInput">PJマップ JSON を指定</label>
+                        <input type="file" id="projectMapFileInput" class="analysis-input file-input" accept=".json,application/json">
+                    </div>
+                    <div class="project-map-content" id="projectMapContent">
+                        <div class="chat-empty">PJマップは未設定です。表示するJSONファイルを選択してください。</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Delete Confirm Modal -->
+        <div id="deleteConfirmModal" class="modal-overlay" aria-hidden="true">
+            <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="deleteConfirmTitle">
+                <h4 id="deleteConfirmTitle">メモを削除しますか？</h4>
+                <p id="deleteConfirmText">本当に削除してもよろしいですか？</p>
+                <div class="modal-actions">
+                    <button id="deleteConfirmNoBtn" class="btn-secondary btn-small">いいえ</button>
+                    <button id="deleteConfirmYesBtn" class="btn-danger btn-small">はい</button>
+                </div>
+            </div>
+        </div>
+        <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js" crossorigin="anonymous"></script>
+        <script src="app.js?v=20260904-responsive-layout"></script>
+</body>
+
+</html>
