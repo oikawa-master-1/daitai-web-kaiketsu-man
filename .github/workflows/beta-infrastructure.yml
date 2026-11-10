@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   infrastructure:
-    if: github.ref == 'refs/heads/dev'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     environment: beta-infrastructure
