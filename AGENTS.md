@@ -30,7 +30,7 @@
 
 ## AWSリソースの管理
 
-- AWSリソースはAWS CDK v2をPythonで記述して管理する。採用理由・未決定事項は `docs/decisions/0008-AWSリソースのIaC管理.md` を参照。β配信基盤のコードとAWSへの適用状況を区別する。CI/CDはGitHub Actionsで管理し、インフラの適用とサイトの配信は別ワークフローとする。
+- AWSリソースはAWS CDK v2をPythonで記述して管理する。採用理由・未決定事項は `docs/decisions/0008-AWSリソースのIaC管理.md` を参照。β配信基盤のコードとAWSへの適用状況を区別する。CI/CDはGitHub Actionsで管理し、インフラの適用とサイトの配信は別ワークフローとする。開発は `dev` で進め、PRで `main` にマージした変更を `main` からAWSへ配信する。
 - インフラコードはルート `infrastructure/` に置く。アプリの静的配信更新と、AWS構成の差分確認・適用を区別して管理する。
 
 ## 技術選定・資料の更新

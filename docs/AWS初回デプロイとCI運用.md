@@ -2,6 +2,8 @@
 
 この手順では、Next.jsの静的サイトをCloudFrontの標準URLで公開する。配信構成はPython CDKで管理し、AWSにリソースを作る処理と、サイトのファイルを更新する処理を分ける。
 
+開発は `dev` にpushし、PRのCIを経て `main` にマージする。AWSに適用・配信するのは `main` の変更だけ。βは初版の公開段階を表す。配信ワークフローはGitHub Actionsの画面から手動で開始する。
+
 ## どこまでが初回だけの準備か
 
 | 工程 | 実行場所 | 何が起きるか |
@@ -38,8 +40,8 @@ SSOセッションが期限切れならブラウザで再ログインする。AW
 
 ## 2. GitHub側の入口を用意する
 
-1. ワークフローの定義をレビューし、既定ブランチ `main` に反映する。ベータの適用・配信で実行するrefは `dev`。手動実行の画面を出すために、定義を既定ブランチへ置く必要がある。
-2. リポジトリの **Settings → Environments** で `beta-infrastructure` と `beta-site` を作る。それぞれ **Deployment branches and tags** で選択したブランチのみ許可し、`dev` を指定する。
+1. `dev` から `main` へのPRでワークフローの定義をレビューし、CIの通過後にマージする。手動実行の定義と実行対象は既定ブランチの `main`。
+2. リポジトリの **Settings → Environments** で `beta-infrastructure` と `beta-site` を作る。それぞれ **Deployment branches and tags** で選択したブランチのみ許可し、`main` を指定する。
 3. 対象リポジトリのOIDC subject形式を確認する。リポジトリ作成時期・設定に応じ、名前ベースまたは不変ID付きのsubjectを使う。環境名を含むsubjectで信頼するため、GitHub側でもブランチを制限する。
 4. AWS側にGitHub OIDCの信頼設定を用意し、その出力をGitHubの変数に設定する。長期アクセスキーをGitHubへ登録する作業はない。
 
@@ -47,7 +49,7 @@ SSOセッションが期限切れならブラウザで再ログインする。AW
 
 ### OIDCスタックの差分と初回適用
 
-両方のEnvironmentで `dev` のみが許可されていることを確認してから進む。非公開リポジトリでは、GitHub Environmentsでブランチを制限できるプランが必要。[GitHubのEnvironment設定](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
+両方のEnvironmentで `main` のみが許可されていることを確認してから進む。非公開リポジトリでは、GitHub Environmentsでブランチを制限できるプランが必要。[GitHubのEnvironment設定](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
 
 まず既存のGitHub OIDCプロバイダーの有無を調べる。
 
@@ -78,13 +80,13 @@ GitHubの **Settings → Secrets and variables → Actions → Variables** で�
 
 ## 3. インフラの変更を確認して適用する
 
-- `dev` を選び、インフラのワークフローを `apply=false` で実行する。CDKの合成と差分を確認する。初回に想定する差分はS3、バケットポリシー、CloudFront、OAC、URL変換用Function、サイト配信用IAMロール。
+- `main` を選び、インフラのワークフローを `apply=false` で実行する。CDKの合成と差分を確認する。初回に想定する差分はS3、バケットポリシー、CloudFront、OAC、URL変換用Function、サイト配信用IAMロール。
 - 同じref・同じ変更内容で `apply=true` を実行する。実行ログとCloudFormationの完了を確認する。
 - 出力の `SitePublishRoleArn` をGitHubの `AWS_SITE_ROLE_ARN` に設定する。CloudFrontのURLとS3のバケット名はサイト配信時にCloudFormationから取得する。
 
 ## 4. サイトを配信する
 
-サイト配信用のワークフローを `dev` から実行する。スタックの出力にあるCloudFront URLを `NEXT_PUBLIC_SITE_URL` に設定してビルドし、`frontend/out/` の中身を同期する。ハッシュ付きアセットを先に置き、旧ファイルの一括削除は行わない。CloudFrontの既定キャッシュは無効なので、HTMLの更新はオリジンへ反映される。
+サイト配信用のワークフローを `main` から実行する。スタックの出力にあるCloudFront URLを `NEXT_PUBLIC_SITE_URL` に設定してビルドし、`frontend/out/` の中身を同期する。ハッシュ付きアセットを先に置き、旧ファイルの一括削除は行わない。CloudFrontの既定キャッシュは無効なので、HTMLの更新はオリジンへ反映される。
 
 | 確認 | 期待結果 |
 | --- | --- |
@@ -98,5 +100,5 @@ GitHubの **Settings → Secrets and variables → Actions → Variables** で�
 
 - AWS CLIで東京リージョンを確認した時点ではSSOセッションが期限切れだった。ブラウザで認証後、CLIから接続先と既存スタックを確認できた。
 - `CDKToolkit` を東京リージョンに作成した。ローカルの `cdk diff` で配信リソースの差分を確認し、配信スタックの初回適用をGitHub Actionsに回すことにした。
-- OIDC追加前の確認では、配信スタックとGitHub OIDCプロバイダーは存在しなかった。GitHubの既定ブランチは `main`。実行refは `dev` のため、手動実行の定義をどこに置くかが最初の注意点になった。
+- OIDC追加前の確認では、配信スタックとGitHub OIDCプロバイダーは存在しなかった。GitHubの既定ブランチは `main`。開発ブランチ `dev` からマージした内容を、`main` から配信する。
 - 記事にする際は「bootstrapで作られるもの」「CDKが配信リソースを作るタイミング」「S3にサイトを置くタイミング」を分ける。SSO認証URL、アカウント番号、IAMロールARN、プロファイル名は例示値に差し替える。
