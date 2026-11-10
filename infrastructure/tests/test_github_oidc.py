@@ -18,12 +18,12 @@ def role_properties(template: Template) -> dict:
 
 
 class GitHubOidcTest(unittest.TestCase):
-    def assert_trust(self, properties: dict, environment: str):
+    def assert_trust(self, properties: dict):
         (trust,) = properties["AssumeRolePolicyDocument"]["Statement"]
         self.assertEqual(trust["Action"], "sts:AssumeRoleWithWebIdentity")
         self.assertEqual(trust["Condition"]["StringEquals"], {
             f"{ISSUER}:aud": "sts.amazonaws.com",
-            f"{ISSUER}:sub": f"repo:{REPOSITORY}:environment:{environment}",
+            f"{ISSUER}:sub": f"repo:{REPOSITORY}:ref:refs/heads/main",
         })
 
     def test_infrastructure_role_uses_bootstrap_roles_in_the_same_environment(self):
@@ -33,7 +33,7 @@ class GitHubOidcTest(unittest.TestCase):
             "ClientIdList": ["sts.amazonaws.com"],
         })
         properties = role_properties(template)
-        self.assert_trust(properties, "beta-infrastructure")
+        self.assert_trust(properties)
         statements = properties["Policies"][0]["PolicyDocument"]["Statement"]
         (assume_role, read_stack, read_bootstrap) = statements
         self.assertEqual(assume_role["Action"], "sts:AssumeRole")
@@ -58,7 +58,7 @@ class GitHubOidcTest(unittest.TestCase):
         site = SiteStack(App(), "DaitaiWebBeta", github_repository=REPOSITORY)
         template = Template.from_stack(site)
         properties = role_properties(template)
-        self.assert_trust(properties, "beta-site")
+        self.assert_trust(properties)
         statements = properties["Policies"][0]["PolicyDocument"]["Statement"]
         (bucket,) = template.find_resources("AWS::S3::Bucket")
         self.assertEqual(statements[0]["Action"], "s3:ListBucket")

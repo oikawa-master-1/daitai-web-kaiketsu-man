@@ -7,8 +7,6 @@ from constructs import Construct
 
 GITHUB_OIDC_HOST = "token.actions.githubusercontent.com"
 GITHUB_OIDC_AUDIENCE = "sts.amazonaws.com"
-INFRASTRUCTURE_ENVIRONMENT = "beta-infrastructure"
-SITE_ENVIRONMENT = "beta-site"
 SITE_STACK_NAME = "DaitaiWebBeta"
 BOOTSTRAP_QUALIFIER = "hnb659fds"
 
@@ -40,13 +38,13 @@ def provider_arn(stack: Stack) -> str:
     )
 
 
-def github_environment_principal(arn: str, repository: str, environment: str) -> iam.WebIdentityPrincipal:
+def github_main_principal(arn: str, repository: str) -> iam.WebIdentityPrincipal:
     return iam.WebIdentityPrincipal(
         arn,
         conditions={
             "StringEquals": {
                 f"{GITHUB_OIDC_HOST}:aud": GITHUB_OIDC_AUDIENCE,
-                f"{GITHUB_OIDC_HOST}:sub": f"repo:{repository}:environment:{environment}",
+                f"{GITHUB_OIDC_HOST}:sub": f"repo:{repository}:ref:refs/heads/main",
             },
         },
     )
@@ -103,7 +101,7 @@ class GitHubOidcStack(Stack):
         infrastructure_role = iam.Role(
             self,
             "InfrastructureRole",
-            assumed_by=github_environment_principal(oidc_arn, repository, INFRASTRUCTURE_ENVIRONMENT),
+            assumed_by=github_main_principal(oidc_arn, repository),
             inline_policies={
                 "DeploySiteStack": iam.PolicyDocument(statements=[
                     iam.PolicyStatement(actions=["sts:AssumeRole"], resources=role_arns),
