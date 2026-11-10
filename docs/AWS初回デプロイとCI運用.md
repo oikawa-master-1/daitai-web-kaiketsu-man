@@ -41,15 +41,14 @@ SSOセッションが期限切れならブラウザで再ログインする。AW
 ## 2. GitHub側の入口を用意する
 
 1. `dev` から `main` へのPRでワークフローの定義をレビューし、CIの通過後にマージする。手動実行の定義と実行対象は既定ブランチの `main`。
-2. リポジトリの **Settings → Environments** で `beta-infrastructure` と `beta-site` を作る。それぞれ **Deployment branches and tags** で選択したブランチのみ許可し、`main` を指定する。
-3. 対象リポジトリのOIDC subject形式を確認する。リポジトリ作成時期・設定に応じ、名前ベースまたは不変ID付きのsubjectを使う。環境名を含むsubjectで信頼するため、GitHub側でもブランチを制限する。
-4. AWS側にGitHub OIDCの信頼設定を用意し、その出力をGitHubの変数に設定する。長期アクセスキーをGitHubへ登録する作業はない。
+2. 対象リポジトリのOIDC subject形式を確認する。リポジトリ作成時期・設定に応じ、名前ベースまたは不変ID付きの形式を使う。
+3. AWS側にGitHub OIDCの信頼設定を用意し、その出力をGitHubの変数に設定する。
 
 [手動実行の条件](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch) · [GitHub ActionsからAWSへのOIDC認証](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)
 
 ### OIDCスタックの差分と初回適用
 
-両方のEnvironmentで `main` のみが許可されていることを確認してから進む。非公開リポジトリでは、GitHub Environmentsでブランチを制限できるプランが必要。[GitHubのEnvironment設定](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
+AWSは対象リポジトリの `repo:OWNER/REPO:ref:refs/heads/main` と完全一致するトークンだけを許可する。不変ID付きの場合も末尾は同じ。GitHub Freeの非公開リポジトリで使える構成。AWSの権限はインフラ用とサイト配信用で分ける。どちらのロールも、同じリポジトリの `main` でOIDCトークンを発行できるジョブから引き受けられるため、配信ワークフローへの変更はPRでレビューする。[GitHubのOIDCブランチ条件](https://docs.github.com/en/actions/reference/security/oidc#filtering-for-a-specific-branch)
 
 まず既存のGitHub OIDCプロバイダーの有無を調べる。
 

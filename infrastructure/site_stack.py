@@ -7,7 +7,7 @@ from aws_cdk import aws_iam as iam
 from aws_cdk import aws_s3 as s3
 from constructs import Construct
 
-from github_oidc import SITE_ENVIRONMENT, github_environment_principal, provider_arn, stack_read_arn
+from github_oidc import github_main_principal, provider_arn, stack_read_arn
 
 
 class SiteStack(Stack):
@@ -79,7 +79,7 @@ class SiteStack(Stack):
             publish_role = iam.Role(
                 self,
                 "SitePublishRole",
-                assumed_by=github_environment_principal(provider_arn(self), github_repository, SITE_ENVIRONMENT),
+                assumed_by=github_main_principal(provider_arn(self), github_repository),
                 inline_policies={
                     "PublishSiteFiles": iam.PolicyDocument(statements=[
                         iam.PolicyStatement(actions=["s3:ListBucket"], resources=[bucket.bucket_arn]),
