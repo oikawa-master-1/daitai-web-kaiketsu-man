@@ -1,0 +1,61 @@
+name: Beta infrastructure
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Apply the reviewed CDK changes
+        type: boolean
+        default: false
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: beta-deployment
+  cancel-in-progress: false
+
+jobs:
+  infrastructure:
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: beta-infrastructure
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ap-northeast-1
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12'
+      - run: ./infrastructure/cdk.sh setup
+      - run: ./infrastructure/cdk.sh test
+      - name: Synthesize CloudFormation
+        env:
+          USE_IMMUTABLE_SUBJECT: ${{ vars.OIDC_IMMUTABLE_SUBJECT }}
+          GITHUB_OWNER_ID: ${{ github.repository_owner_id }}
+        run: |
+          args=(-c "github_repository=$GITHUB_REPOSITORY")
+          if [[ "$USE_IMMUTABLE_SUBJECT" == true ]]; then
+            args+=(-c "github_owner_id=$GITHUB_OWNER_ID" -c "github_repository_id=$GITHUB_REPOSITORY_ID")
+          fi
+          ./infrastructure/cdk.sh synth DaitaiWebBeta --no-lookups --quiet "${args[@]}"
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_INFRA_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: daibuman-infra-${{ github.run_id }}
+          mask-aws-account-id: true
+      - name: Review infrastructure changes
+        run: ./infrastructure/cdk.sh diff DaitaiWebBeta --app cdk.out --method=template --no-lookups
+      - name: Apply reviewed changes
+        if: inputs.apply
+        run: ./infrastructure/cdk.sh deploy DaitaiWebBeta --app cdk.out --require-approval never --no-lookups

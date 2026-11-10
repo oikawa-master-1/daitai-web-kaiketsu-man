@@ -19,6 +19,7 @@ __MACOSX/
 venv/
 __pycache__/
 *.pyc
+infrastructure/cdk.out/
 
 # Node dependencies, if tooling is added later
 node_modules/
