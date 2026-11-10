@@ -1,0 +1,7 @@
+{
+  "name": "daitai-web-kaiketsu-man-infrastructure",
+  "private": true,
+  "devDependencies": {
+    "aws-cdk": "2.1148.0"
+  }
+}

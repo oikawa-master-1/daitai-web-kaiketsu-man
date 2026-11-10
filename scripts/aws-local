@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+AWS_BIN="$PROJECT_ROOT/.tools/bin/aws"
+AWS_HOME="$PROJECT_ROOT/.aws-local"
+
+if [[ ! -x "$AWS_BIN" ]]; then
+  echo "AWS CLI is not installed at $AWS_BIN" >&2
+  echo "Install it into .tools before running this script." >&2
+  exit 1
+fi
+
+mkdir -p "$AWS_HOME/.aws"
+
+HOME="$AWS_HOME" \
+AWS_CONFIG_FILE="$AWS_HOME/.aws/config" \
+AWS_SHARED_CREDENTIALS_FILE="$AWS_HOME/.aws/credentials" \
+"$AWS_BIN" "$@"

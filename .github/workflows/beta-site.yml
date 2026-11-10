@@ -1,0 +1,107 @@
+name: Beta site
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: beta-deployment
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ap-northeast-1
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - run: ./scripts/npm.sh ci
+      - run: ./scripts/npm.sh test
+      - run: ./scripts/npm.sh run typecheck
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_SITE_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: daibuman-site-${{ github.run_id }}
+          mask-aws-account-id: true
+      - name: Read the deployed stack outputs
+        id: target
+        run: |
+          stack=$(aws cloudformation describe-stacks --stack-name DaitaiWebBeta \
+            --query 'Stacks[0].{status: StackStatus, outputs: Outputs}' --output json)
+          jq -e '.status == "CREATE_COMPLETE" or .status == "UPDATE_COMPLETE"' <<<"$stack" >/dev/null
+          url=$(jq -er '.outputs[] | select(.OutputKey == "SiteUrl").OutputValue' <<<"$stack")
+          bucket=$(jq -er '.outputs[] | select(.OutputKey == "SiteBucketName").OutputValue' <<<"$stack")
+          if [[ ! "$url" =~ ^https://[a-z0-9]+\.cloudfront\.net$ ]] ||
+            [[ ! "$bucket" =~ ^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$ ]]; then
+            echo 'Unexpected site URL or bucket returned by the stack.' >&2
+            exit 1
+          fi
+          printf 'url=%s\nbucket=%s\n' "$url" "$bucket" >> "$GITHUB_OUTPUT"
+      - name: Build for the public origin
+        env:
+          NEXT_PUBLIC_SITE_URL: ${{ steps.target.outputs.url }}
+        run: |
+          env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u AWS_SESSION_TOKEN \
+            -u ACTIONS_ID_TOKEN_REQUEST_TOKEN -u ACTIONS_ID_TOKEN_REQUEST_URL \
+            ./scripts/npm.sh run build
+      - name: Verify the publish directory and SEO files
+        env:
+          SITE_URL: ${{ steps.target.outputs.url }}
+        run: |
+          test -s frontend/out/index.html
+          test -s frontend/out/404.html
+          test -s frontend/out/tools/memo/index.html
+          test -d frontend/out/_next/static
+          unexpected=$(find frontend/out \( -type l -o -name .git -o -name '.env*' \
+            -o -name .aws-local -o -name AGENTS.md -o -name record -o -name knowledge-base \) -print -quit)
+          if [[ -n "$unexpected" ]]; then
+            echo 'The publish directory contains a prohibited path.'
+            exit 1
+          fi
+          grep -Fq "href=\"$SITE_URL/tools/memo/\"" frontend/out/tools/memo/index.html
+          grep -Fq "Sitemap: $SITE_URL/sitemap.xml" frontend/out/robots.txt
+          grep -Fq "<loc>$SITE_URL/tools/memo/</loc>" frontend/out/sitemap.xml
+      - name: Upload hashed assets before the pages
+        env:
+          SITE_BUCKET: ${{ steps.target.outputs.bucket }}
+        run: |
+          aws s3 sync frontend/out/_next/static/ "s3://$SITE_BUCKET/_next/static/" \
+            --only-show-errors --no-follow-symlinks
+          aws s3 sync frontend/out/ "s3://$SITE_BUCKET/" \
+            --only-show-errors --no-follow-symlinks --exclude '_next/static/*'
+      - name: Check the public website
+        env:
+          SITE_URL: ${{ steps.target.outputs.url }}
+        run: |
+          check_status() {
+            local path=$1 expected=$2 actual
+            for attempt in 1 2 3 4 5 6; do
+              actual=$(curl --silent --show-error --max-time 15 --output /dev/null \
+                --write-out '%{http_code}' "$SITE_URL$path") || actual=000
+              if [[ "$actual" == "$expected" ]]; then
+                printf '%s %s\n' "$actual" "$path"
+                return 0
+              fi
+              [[ "$attempt" == 6 ]] || sleep 5
+            done
+            printf 'Expected HTTP %s for %s, got %s\n' "$expected" "$path" "$actual" >&2
+            return 1
+          }
+          check_status / 200
+          check_status /tools/memo/ 200
+          check_status /robots.txt 200
+          check_status /sitemap.xml 200
+          check_status /__missing-smoke-test-page__/ 404

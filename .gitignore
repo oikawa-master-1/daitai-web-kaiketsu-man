@@ -5,15 +5,21 @@ __MACOSX/
 .tmp.driveupload/
 
 # Editor / local tooling
-.vscode/
+.vscode/*
+!.vscode/extensions.json
 .idea/
 *.log
+.tools/
+.aws-local/
+.env
+.env.*
 
 # Python / local virtual environments
 .venv/
 venv/
 __pycache__/
 *.pyc
+infrastructure/cdk.out/
 
 # Node dependencies, if tooling is added later
 node_modules/
@@ -23,20 +29,31 @@ yarn-error.log*
 
 # App runtime data. These files are created/updated through the app UI and may
 # contain private notes, calendar records, expenses, or study data.
-standalone-js-app/record/**/*.json
-standalone-js-app/record/**/.backups/
-!standalone-js-app/record/**/.gitkeep
+frontend/record/**/*.json
+frontend/record/**/.backups/
+!frontend/record/**/.gitkeep
 
 # Personal knowledge content and imported learning data.
-standalone-js-app/knowledge-base/StudyVault/study-vault.json
-standalone-js-app/knowledge-base/StudyVault/assets/
-standalone-js-app/knowledge-base/StudyVault/.backups/
-standalone-js-app/knowledge-base/knowledge-md/*.md
-standalone-js-app/knowledge-base/notes/*.md
-standalone-js-app/knowledge-base/technical-blog/*.md
-!standalone-js-app/knowledge-base/**/.gitkeep
-!standalone-js-app/knowledge-base/templates/*.md
+frontend/knowledge-base/StudyVault/study-vault.json
+frontend/knowledge-base/StudyVault/assets/
+frontend/knowledge-base/StudyVault/.backups/
+frontend/knowledge-base/knowledge-md/*.md
+frontend/knowledge-base/notes/*.md
+frontend/knowledge-base/technical-blog/*.md
+!frontend/knowledge-base/**/.gitkeep
+!frontend/knowledge-base/templates/*.md
 
 # Generated or personal report output.
-standalone-js-app/report/report_out/
+frontend/report/report_out/
 
+# Imported project data and personal report material are not source code.
+frontend/data/**/*.json
+!frontend/data/project-flow-map/project-flow-map-template.json
+frontend/report/
+standalone-js-app/data/**/*.json
+standalone-js-app/report/
+
+# Next.js build outputs and local compiler cache
+frontend/.next/
+frontend/out/
+frontend/*.tsbuildinfo
