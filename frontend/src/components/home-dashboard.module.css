@@ -1,12 +1,17 @@
-.root { margin: 30px 0 32px; }
+.root {
+  margin: 24px 0;
+  padding: clamp(12px, 1.6vw, 20px);
+  border: 1px solid #c9d7e7;
+  border-radius: 8px;
+}
 .heading { display: flex; align-items: center; gap: 12px; }
-.heading h2 { font-size: clamp(20px, 2vw, 26px); margin: 0; color: var(--navy); line-height: 1.6; }
-.eyebrow { margin: 0 0 4px; color: #55708b; font-size: 11px; letter-spacing: .08em; }
-.description { margin: 8px 0 20px; font-size: 13px; color: var(--muted); }
+.heading h2 { font-size: var(--home-section-heading-size, 24px); font-weight: 700; margin: 0; color: var(--navy); line-height: 1.4; }
+.eyebrow { margin: 0 0 4px; color: #55708b; font-size: 12px; line-height: 1.5; letter-spacing: .04em; }
+.description { margin: 6px 0 14px; font-size: 14px; line-height: 1.6; color: var(--muted); }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; gap: 14px; }
 .card { min-width: 0; display: flex; flex-direction: column; padding: 16px; border: 1px solid #c9d7e7; border-radius: 6px; background: #fff; overflow-wrap: anywhere; box-shadow: 0 3px 10px #10233f04; }
 .cardHeading { display: flex; gap: 10px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid #dce5ef; color: #244e76; }
-.cardHeading h3 { margin: 0; color: var(--navy); font-size: 17px; }
+.cardHeading h3 { margin: 0; color: var(--navy); font-size: 17px; line-height: 1.4; }
 .records { list-style: none; padding: 0; margin: 4px 0 0; }
 .records li + li { border-top: 1px solid #e3eaf2; }
 .recordLink { min-height: 54px; display: flex; align-items: center; flex-wrap: wrap; gap: 5px 10px; padding: 10px 0; text-decoration: none; color: var(--ink); }
@@ -17,8 +22,8 @@
 .recordLink > svg { margin-left: auto; color: #6b86a2; }
 .recordLink .planDate { width: 66px; flex-shrink: 0; color: #335b85; font-size: 12px; }
 .planDate + .title { flex-basis: 45%; }
-.footerLink { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: auto; padding-top: 12px; font-size: 12px; font-weight: 700; }
-.empty { margin: 14px 0; font-size: 13px; color: #596f85; line-height: 1.9; }
+.footerLink { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: auto; padding-top: 12px; font-size: 13px; font-weight: 700; }
+.empty { margin: 12px 0; font-size: 14px; color: #596f85; line-height: 1.6; }
 .empty p { margin: 0 0 8px; }
 .month { font-size: 11px; color: #54708a; margin: 10px 0 5px; }
 .budgetMessage { padding: 10px; border-radius: 4px; background: #eef5fb; }
@@ -26,7 +31,7 @@
 .level { display: flex; gap: 4px; margin-top: 8px; }
 .level span { flex: 1; height: 5px; border-radius: 2px; background: #d8e3ed; }
 .level .filled { background: #698ba8; }
-.hint { font-size: 11px; color: #64788b; margin: 6px 0; }
+.hint { font-size: 12px; color: #64788b; margin: 6px 0; }
 .textButton { border: 0; background: transparent; color: #285e97; padding: 4px 0; text-align: left; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
 .textButton:disabled { opacity: .5; }
 .budgetForm { border: 1px solid #d8e2ed; padding: 12px; border-radius: 4px; margin-top: 12px; }
@@ -38,16 +43,14 @@
 .expenseList { list-style: none; padding: 0; margin: 0; }
 .expenseList li { display: flex; gap: 12px; padding: 6px 0; border-bottom: 1px solid #e3eaf2; font-size: 12px; }
 .expenseList time { color: var(--muted); flex-shrink: 0; }
-.displaySettings { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 16px; margin-top: 8px; }
 .error { color: #9e3030; font-size: 12px; }
 @media (max-width: 1279px) {
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .expenseCard { grid-column: 1 / -1; }
 }
 @media (max-width: 767px) {
-  .root { margin-top: 24px; }
+  .root { margin: 20px 0; }
   .grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .card { padding: 15px; }
-  .description { font-size: 12px; }
-  .displaySettings { justify-content: flex-start; }
+  .cardHeading h3 { font-size: 16px; }
 }

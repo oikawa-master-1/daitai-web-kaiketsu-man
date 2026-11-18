@@ -11,7 +11,6 @@ import { formatDateKey } from '@/lib/calendar-utils';
 import { budgetStatus, recentExpenses, recentMemos, upcomingCalendar, type MonthlyBudgetRecord } from '@/lib/dashboard-utils';
 import styles from './home-dashboard.module.css';
 
-const VISIBILITY_KEY = 'web-kaiketsu.home-expense-visible';
 const MESSAGES = [
   '今のところ、ゆとりのあるペースです',
   '落ち着いたペースで使えています',
@@ -55,7 +54,7 @@ function UpcomingPlans({ today }: { today: string }) {
   </section>;
 }
 
-function ExpenseOverview({ today, onDirtyChange }: { today: string; onDirtyChange: (dirty: boolean) => void }) {
+function ExpenseOverview({ today }: { today: string }) {
   const expenses = useRecords<ExpenseRecord>('expenses');
   const budgets = useRecords<MonthlyBudgetRecord>('expense-settings');
   const budget = budgets.records.find((record) => record.id === 'monthly-budget') ?? null;
@@ -67,7 +66,6 @@ function ExpenseOverview({ today, onDirtyChange }: { today: string; onDirtyChang
   const [notice, setNotice] = useState('');
   const dirty = editing && draft !== baseline;
   useUnsavedChanges(dirty);
-  useEffect(() => { onDirtyChange(dirty); return () => onDirtyChange(false); }, [dirty, onDirtyChange]);
   const currentVersion = JSON.stringify(budget);
   const conflict = editing && currentVersion !== version;
   const loading = expenses.loading || budgets.loading || !today;
@@ -127,32 +125,16 @@ function ExpenseOverview({ today, onDirtyChange }: { today: string; onDirtyChang
 
 export function HomeDashboard() {
   const [today, setToday] = useState('');
-  const [ready, setReady] = useState(false);
-  const [showExpenses, setShowExpenses] = useState(false);
-  const [preferenceError, setPreferenceError] = useState('');
-  const [budgetDirty, setBudgetDirty] = useState(false);
   useEffect(() => {
     const refreshDate = () => setToday(formatDateKey(new Date()));
     refreshDate();
-    try { setShowExpenses(window.localStorage.getItem(VISIBILITY_KEY) !== 'false'); }
-    catch { setPreferenceError('表示設定を読み込めないため、支出カードを非表示にしています。'); }
-    setReady(true);
     const timer = window.setInterval(refreshDate, 60_000);
     window.addEventListener('focus', refreshDate);
     return () => { window.clearInterval(timer); window.removeEventListener('focus', refreshDate); };
   }, []);
-  function toggleExpenses() {
-    if (showExpenses && budgetDirty && !window.confirm('保存していない予算の変更を破棄して、支出カードを非表示にしますか？')) return;
-    const next = !showExpenses;
-    setShowExpenses(next);
-    try { window.localStorage.setItem(VISIBILITY_KEY, String(next)); setPreferenceError(''); }
-    catch { setPreferenceError('表示設定を保存できませんでした。この画面では変更を反映しますが、次回は引き継がれません。'); }
-  }
   return <section className={styles.root} aria-labelledby="dashboard-title" id="workspace">
     <div className={styles.heading}><div><p className={styles.eyebrow}>このブラウザの記録</p><h2 id="dashboard-title">いつもの作業を続きから。</h2></div></div>
-    <p className={styles.description}>最近のメモとこれからの予定を、さっと確認。データはこの端末・ブラウザ内だけに保存されます。</p>
-    <div className={styles.grid}><RecentMemos /><UpcomingPlans today={today} />{ready && showExpenses && <ExpenseOverview today={today} onDirtyChange={setBudgetDirty} />}</div>
-    <div className={styles.displaySettings}><button type="button" className={styles.textButton} disabled={!ready} aria-expanded={showExpenses} onClick={toggleExpenses}>{showExpenses ? 'トップの支出カードを非表示にする' : 'トップの支出カードを表示する'}</button></div>
-    {preferenceError && <p className={styles.error} role="status">{preferenceError}</p>}
+    <p className={styles.description}>最近のメモ、これからの予定、今月のお金のようすを確認できます。データはこの端末・ブラウザ内だけに保存されます。</p>
+    <div className={styles.grid}><RecentMemos /><UpcomingPlans today={today} /><ExpenseOverview today={today} /></div>
   </section>;
 }

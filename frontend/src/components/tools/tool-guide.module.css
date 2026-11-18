@@ -1,0 +1,30 @@
+.guide { color: #364c65; font-size: 14px; line-height: 1.65; }
+.guide > section { margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--line); }
+.guide h2 { margin: 0 0 12px; color: var(--navy); font-size: 20px; line-height: 1.4; }
+.guide h3 { display: block; margin: 0; color: var(--navy); font-size: 15px; }
+.guide p { margin: 3px 0 0; }
+.guide section > p + p { margin-top: 8px; }
+.guide section > h3 { margin-top: 14px; }
+.features, .steps, .uses, .privacyCards { display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; }
+.features, .uses, .privacyCards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.features li, .steps li, .uses li { display: flex; align-items: flex-start; gap: 10px; padding: 12px; }
+.features li { border: 1px solid var(--line); border-radius: 5px; background: #f7f9fc; }
+.features svg, .uses svg { color: #285587; margin-top: 2px; }
+.steps li, .uses li { border-bottom: 1px solid var(--line); }
+.stepNumber { display: grid; place-items: center; flex: 0 0 26px; height: 26px; border-radius: 50%; background: #e5effb; color: #164472; font-weight: 700; }
+.privacyHeading, .privacySummary, .privacyCards li, .privacyNote { display: flex; gap: 10px; }
+.privacyHeading { align-items: center; }
+.privacyHeading svg, .privacySummary svg, .privacyIcon { color: #2b684f; }
+.privacySummary { align-items: flex-start; margin-bottom: 10px; padding: 14px; border: 1px solid #cfe2d7; border-radius: 5px; background: #edf6f0; }
+.privacySummary strong { color: #244d3c; font-size: 16px; }
+.privacyCards li { align-items: flex-start; padding: 12px; border: 1px solid var(--line); border-radius: 5px; background: #fff; }
+.privacyCards p { font-size: 13px; }
+.privacyIcon { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 5px; background: #edf6f0; }
+.privacyNote { align-items: flex-start; margin-top: 12px; color: var(--muted); font-size: 12px; }
+.privacyNote p { margin: 0; }
+.privacyNote svg { margin-top: 2px; }
+.backupSteps { margin: 4px 0; padding-inline-start: 1.5em; }
+
+@media (max-width: 700px) {
+  .features, .uses, .privacyCards { grid-template-columns: minmax(0, 1fr); }
+}

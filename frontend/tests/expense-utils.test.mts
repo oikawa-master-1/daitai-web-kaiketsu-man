@@ -31,7 +31,7 @@ test('カテゴリ別支出は収入を除外し、金額順にまとめる', ()
   assert.deepEqual(expenseTotals([entry('a',999999999),entry('b',999999999)]),{income:0,expense:1999999998,balance:-1999999998});
 });
 
-test('メモ候補は選択カテゴリを優先して新しい順に重複を除く', () => {
+test('メモ候補は全月・カテゴリを対象に最新の利用日順で重複と空白を除く', () => {
   const records = [
     { ...entry('a', 100, 'expense', '固定費', '2026-10-01'), note: ' 回線料金 ' },
     { ...entry('b', 200, 'expense', '固定費', '2026-11-01'), note: '家賃' },
@@ -39,13 +39,22 @@ test('メモ候補は選択カテゴリを優先して新しい順に重複を�
     { ...entry('d', 500, 'expense', 'その他', '2026-11-04'), note: '備品' },
     { ...entry('e', 500, 'expense', '固定費', '2026-11-04'), note: '複数行\nのメモ' },
     entry('f', 500),
+    { ...entry('g', 500), note: ' \t\n ' },
   ];
   const before = structuredClone(records);
-  assert.deepEqual(recentExpenseNotes(records, '固定費'), ['家賃', '回線料金', '備品']);
+  assert.deepEqual(recentExpenseNotes(records), ['備品', '複数行\nのメモ', '回線料金', '家賃']);
   assert.deepEqual(records, before);
-  assert.deepEqual(recentExpenseNotes([], ''), []);
+  assert.deepEqual(recentExpenseNotes([]), []);
+});
+
+test('メモ候補は同日の更新日時順で、同日時は元の順序を保持し、表示前に件数を切り捨てない', () => {
+  assert.deepEqual(recentExpenseNotes([
+    { ...entry('a', 100), note: '先に登録' },
+    { ...entry('b', 100), note: '後に更新', updatedAt: '2026-11-05T00:00:00Z' },
+    { ...entry('c', 100), note: '同じ日時' },
+  ]), ['後に更新', '先に登録', '同じ日時']);
   assert.equal(recentExpenseNotes(Array.from({ length: 13 }, (_, i) => ({
     ...entry(String(i), 100),
     note: String(i),
-  })), '食費').length, 12);
+  }))).length, 13);
 });

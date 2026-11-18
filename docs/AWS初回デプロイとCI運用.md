@@ -73,7 +73,7 @@ GITHUB_TARGET_REPO=example-owner/example-repo
 )
 ```
 
-確認後は同じ環境と引数で `diff --method=template` を `deploy` に置き換え、CLIの変更確認を読んで適用する。AWSアカウントにプロバイダーが存在する場合は `-c github_oidc_existing_provider=true` を追加する。不変ID付きsubjectの場合は `-c github_owner_id=<OWNER_ID> -c github_repository_id=<REPOSITORY_ID>` も追加し、GitHubのリポジトリ変数 `OIDC_IMMUTABLE_SUBJECT` を `true` にする。
+確認後は同じ環境と引数で `diff --method=template` を `deploy` に置き換え、CLIの変更確認を読んで適用する。別のスタックなどが管理するプロバイダーを再利用する場合は `-c github_oidc_existing_provider=true` を追加する。不変ID付きsubjectの場合は `-c github_owner_id=<OWNER_ID> -c github_repository_id=<REPOSITORY_ID>` も追加し、GitHubのリポジトリ変数 `OIDC_IMMUTABLE_SUBJECT` を `true` にする。
 
 GitHubの **Settings → Secrets and variables → Actions → Variables** で、OIDCスタック出力の `InfrastructureRoleArn` を `AWS_INFRA_ROLE_ARN` に設定する。これはロールを特定する値。AWSの認証情報は、ワークフローの実行時にOIDCで取得する。
 
@@ -100,4 +100,8 @@ GitHubの **Settings → Secrets and variables → Actions → Variables** で�
 - AWS CLIで東京リージョンを確認した時点ではSSOセッションが期限切れだった。ブラウザで認証後、CLIから接続先と既存スタックを確認できた。
 - `CDKToolkit` を東京リージョンに作成した。ローカルの `cdk diff` で配信リソースの差分を確認し、配信スタックの初回適用をGitHub Actionsに回すことにした。
 - OIDC追加前の確認では、配信スタックとGitHub OIDCプロバイダーは存在しなかった。GitHubの既定ブランチは `main`。開発ブランチ `dev` からマージした内容を、`main` から配信する。
+- 初回は、OIDCスタックの差分で対象リポジトリの `main` との完全一致を確認してから、東京リージョンへ適用した。出力されたインフラ用ロールのARNをGitHubのリポジトリ変数 `AWS_INFRA_ROLE_ARN` に登録した。ARNはロールの識別子で、AWSのアクセスキーは登録していない。
+- 名前だけのsubjectで差分確認を実行すると、AWS STSが `AssumeRoleWithWebIdentity` を拒否した。診断用ブランチでAWSのロールを引き受けずに、GitHubのトークンから `sub` だけを確認したところ、所有者とリポジトリの不変ID付きだった。トークン自体はログに出していない。AWS側の条件を不変ID付きの `main` との完全一致に更新し、GitHub側は `OIDC_IMMUTABLE_SUBJECT=true` を設定した。再実行ではOIDC認証とCDK差分確認が成功し、配信用ロールの信頼設定にも同じ形式が使われることを確認した。診断用ブランチは削除済み。
+- `main` のインフラワークフローで、差分だけを確認した後、`apply=true` で配信スタックを適用した。CloudFormationが `CREATE_COMPLETE` になり、非公開S3・CloudFront・配信用ロールなどが作成された。サイト配信用ロールのARNは `AWS_SITE_ROLE_ARN` に登録した。インフラとサイトのワークフローは同じ同時実行グループを使うため、サイト配信はインフラの完了を待ってから始まる。
+- `main` のサイト配信ワークフローが成功した。テスト・型検査・静的ビルド・SEOファイル検査の後、ビルド成果物をS3へ同期した。CloudFrontでトップ・メモ・robots.txt・サイトマップがHTTP 200、存在しないパスがHTTP 404。S3のパブリックアクセスブロック4項目は有効で、匿名直接アクセスはHTTP 403だった。
 - 記事にする際は「bootstrapで作られるもの」「CDKが配信リソースを作るタイミング」「S3にサイトを置くタイミング」を分ける。SSO認証URL、アカウント番号、IAMロールARN、プロファイル名は例示値に差し替える。

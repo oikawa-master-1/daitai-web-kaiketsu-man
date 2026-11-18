@@ -13,6 +13,8 @@ const paths: Record<IconName, ReactNode> = {
   search: <><circle cx="13" cy="13" r="9"/><path d="m20 20 9 9"/></>,
   menu: <path d="M4 8h24M4 16h24M4 24h24"/>,
   close: <path d="m7 7 18 18M25 7 7 25"/>,
+  expand: <path d="M12 5H5v7m15-7h7v7M5 20v7h7m15-7v7h-7"/>,
+  shrink: <path d="M5 12h7V5m15 7h-7V5M5 20h7v7m15-7h-7v7"/>,
   'chevrons-left': <path d="m17 7-9 9 9 9M26 7l-9 9 9 9"/>,
   'chevrons-right': <path d="m6 7 9 9-9 9M15 7l9 9-9 9"/>,
   'arrow-right': <path d="M4 16h24M20 8l8 8-8 8"/>,
