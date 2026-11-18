@@ -1,6 +1,6 @@
 import { parseRecord, type CalendarRecord, type GroupRecord, type MemoRecord } from './tool-models.ts';
 import type { ExpenseRecord } from './expense-utils.ts';
-import type { StudyQuestion } from './study-utils.ts';
+import { normalizeStudyCategory, type StudyQuestion, type StudyCategoryRecord, type StudyReviewRecord } from './study-utils.ts';
 import type { MonthlyBudgetRecord } from './dashboard-utils.ts';
 
 export type MemoBackup = { app: 'daitai-web-kaiketsu-man'; version: 1; kind: 'memo'; exportedAt: string; data: { memos: MemoRecord[]; groups: GroupRecord[] } };
@@ -8,7 +8,7 @@ export type CalendarBackup = { app: 'daitai-web-kaiketsu-man'; version: 1; kind:
 // Missing budget is an older backup: preserve the current setting on import.
 // Explicit null clears it; a record replaces it. New exports always include it.
 export type ExpenseBackup = { app: 'daitai-web-kaiketsu-man'; version: 1; kind: 'expense'; exportedAt: string; data: { entries: ExpenseRecord[]; budget?: MonthlyBudgetRecord | null } };
-export type StudyBackup = { app: 'daitai-web-kaiketsu-man'; version: 1; kind: 'study'; exportedAt: string; data: { questions: StudyQuestion[] } };
+export type StudyBackup = { app: 'daitai-web-kaiketsu-man'; version: 1; kind: 'study'; exportedAt: string; data: { questions: StudyQuestion[]; categories?: StudyCategoryRecord[]; review?: StudyReviewRecord[] } };
 export type ToolBackupData = MemoBackup | CalendarBackup | ExpenseBackup | StudyBackup;
 export type BackupKind = ToolBackupData['kind'];
 
@@ -40,7 +40,11 @@ export function parseBackup(value: unknown, kind: BackupKind): ToolBackupData {
     const budget = Object.hasOwn(data, 'budget') ? { budget: data.budget === null ? null : parseRecord('expense-settings', data.budget) } : {};
     return { app: source.app, version: 1, kind, exportedAt: source.exportedAt, data: { entries, ...budget } };
   }
-  return { app: source.app, version: 1, kind, exportedAt: source.exportedAt, data: { questions: items(data.questions, (item) => parseRecord('study-questions', item)) } };
+  const questions = items(data.questions, (item) => parseRecord('study-questions', item));
+  const categories = Object.hasOwn(data, 'categories') ? items(data.categories, (item) => parseRecord('study-categories', item)) : undefined;
+  const review = Object.hasOwn(data, 'review') ? items(data.review, (item) => parseRecord('study-review', item)) : undefined;
+  if (categories && new Set(categories.map(category => normalizeStudyCategory(category.name))).size !== categories.length) throw new Error('同じ名前のカテゴリが重複しています。');
+  return { app: source.app, version: 1, kind, exportedAt: source.exportedAt, data: { questions, ...(categories ? { categories } : {}), ...(review ? { review } : {}) } };
 }
 
 export function backupCount(backup: ToolBackupData): number {

@@ -3,7 +3,7 @@
 - 記録日：2026-11-03
 - 更新日：2026-11-10（GitHub Actionsの採用）
 - 決定状態：AWSリソースはAWS CDK v2をPythonで記述して管理する
-- 実装状態：β配信基盤・OIDCのCDKコードとGitHub Actionsの定義を実装。東京にCDKToolkit作成済み。OIDC・配信スタックの適用とワークフローの実行は未実施
+- 実装状態：β配信基盤・OIDCのCDKコードとGitHub Actionsの定義を実装。東京にCDKToolkit作成済み。不変ID付きのOIDC信頼設定を適用し、GitHub Actionsで認証・初回CDK差分の確認・配信スタックの初回適用に成功
 - 関連：[AWS構成案](../AWS構成案.md) / [残課題](../残課題.md) / [配置](../ファイル配置マップ.md)
 
 ## 決定と理由
