@@ -45,7 +45,7 @@
 
 ## 保存方式（公開版の承認済み方針）
 
-- 利用者が作るデータは IndexedDB、小さな表示設定は localStorage。トップは最近のメモ・今後の予定・金額を隠した支出状況を表示する。月予算はIndexedDBの`expense-settings`（DB version 3）、支出カードの表示設定はlocalStorageへ保存し、支出JSONに月予算も含める。同じデータを重複保存しない。詳細と理由は `docs/decisions/0007-ブラウザ内のデータ保存.md` を参照する。
+- 利用者が作るデータは IndexedDB、小さな表示設定は localStorage。トップは最近のメモ・今後の予定・金額を隠した支出状況を表示する。月予算はIndexedDBの`expense-settings`（DB version 3）に保存し、支出JSONに月予算も含める。同じデータを重複保存しない。詳細と理由は `docs/decisions/0007-ブラウザ内のデータ保存.md` を参照する。
 - 公開版はフォルダ選択・保存用APIを前提にしない。利用者データはS3へ配置しない。メモ・カレンダー・支出管理・学習ノートの4種のJSON書き出し・読み込みを実装済み。kind別version 1を検証して、同じID/日付を更新し、ほかの既存記録を残す。詳細は `docs/frontend/メモとカレンダー設計.md` と `docs/frontend/残り4ツール設計.md` を参照。旧ファイルや過去の個人データを自動取込みしない。
 
 ## 保存方式（移行前の現実装）

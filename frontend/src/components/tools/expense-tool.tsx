@@ -28,19 +28,38 @@ function edit(record: ExpenseRecord): Editing {
   return { original: record, draft: { date, kind, amount: String(amount), category, newCategory: false, note } };
 }
 
-function CompactExpenseNote({ id, note, options, onChange }: {
+function ExpenseNote({ id, note, options, onChange, compact }: {
   id: string;
   note: string;
   options: string[];
+  compact?: boolean;
   onChange: (note: string) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const container = useRef<HTMLDivElement>(null);
   const measure = useRef<HTMLSpanElement>(null);
   const [focused, setFocused] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
+  const [active, setActive] = useState(-1);
+  const listId = `${id}-history`;
+  const candidates = useMemo(() => {
+    const query = note.trim().toLocaleLowerCase('ja');
+    return options.filter(option => option.toLocaleLowerCase('ja').includes(query)).slice(0, 10);
+  }, [note, options]);
+  const showSuggestions = suggesting && candidates.length > 0;
   const [expandedFocused, setExpandedFocused] = useState(false);
   const [overflow, setOverflow] = useState(false);
   const [dismissed, setDismissed] = useState(false);
-  const expanded = focused && !dismissed && (overflow || expandedFocused);
+  const expanded = compact && focused && !dismissed && (overflow || expandedFocused);
+
+  useEffect(() => {
+    if (!suggesting) return;
+    const dismissOutside = (event: MouseEvent) => {
+      if (event.target instanceof Node && !container.current?.contains(event.target)) setSuggesting(false);
+    };
+    document.addEventListener('click', dismissOutside);
+    return () => document.removeEventListener('click', dismissOutside);
+  }, [suggesting]);
 
   useEffect(() => {
     const field = input.current;
@@ -58,14 +77,27 @@ function CompactExpenseNote({ id, note, options, onChange }: {
     return () => observer.disconnect();
   }, [options.length]);
 
+  useEffect(() => {
+    if (showSuggestions && active >= 0) document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: 'nearest' });
+  }, [active, showSuggestions, listId]);
+
   const updateNote = (value: string) => {
     setDismissed(false);
-    onChange(value.replace(/[\r\n]+/g, ' '));
+    setSuggesting(true);
+    setActive(-1);
+    onChange(compact ? value.replace(/[\r\n]+/g, ' ') : value);
   };
   return (
     <div
+      ref={container}
       className={styles.compactNote}
-      onFocus={() => setFocused(true)}
+      onFocus={(event) => {
+        setFocused(true);
+        if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) {
+          setSuggesting(true);
+          setActive(-1);
+        }
+      }}
       onBlur={(event) => {
         if (event.currentTarget.contains(event.relatedTarget)) return;
         setFocused(false);
@@ -73,22 +105,66 @@ function CompactExpenseNote({ id, note, options, onChange }: {
         setDismissed(false);
       }}
       onKeyDown={(event) => {
-        if (event.key !== 'Escape' || !expanded) return;
-        event.preventDefault();
-        event.stopPropagation();
-        setDismissed(true);
-        setExpandedFocused(false);
-        input.current?.focus();
+        if (event.nativeEvent.isComposing) return;
+        if (event.key === 'Tab') setSuggesting(false);
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          event.stopPropagation();
+          setSuggesting(false);
+          setDismissed(true);
+          setExpandedFocused(false);
+          return;
+        }
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          if (!candidates.length) return;
+          event.preventDefault();
+          setSuggesting(true);
+          setActive(current => event.key === 'ArrowDown'
+            ? (current + 1) % candidates.length
+            : (current <= 0 ? candidates.length : current) - 1);
+        }
+        if (event.key === 'Enter' && showSuggestions && active >= 0 && candidates[active]) {
+          event.preventDefault();
+          onChange(candidates[active]);
+          setSuggesting(false);
+          setActive(-1);
+        }
       }}
     >
-      <input ref={input} id={id} type="text" list={options.length ? `${id}-history` : undefined} maxLength={200} value={note} onChange={(event) => updateNote(event.target.value)} placeholder={options.length ? '入力・履歴から選択' : '例：昼食'} />
-      <datalist id={`${id}-history`}>{options.map(option => <option key={option} value={option} />)}</datalist>
+      {compact ? (
+        <input ref={input} id={id} type="text" role="combobox" aria-autocomplete="list"
+          aria-expanded={showSuggestions} aria-controls={listId}
+          aria-activedescendant={showSuggestions && active >= 0 ? `${listId}-${active}` : undefined}
+          autoComplete="off" maxLength={200} value={note}
+          onClick={() => { setSuggesting(true); setActive(-1); }}
+          onChange={(event) => updateNote(event.target.value)} placeholder="入力・過去のメモから選択" />
+      ) : (
+        <textarea id={id} rows={3} role="combobox" aria-autocomplete="list"
+          aria-expanded={showSuggestions} aria-controls={listId}
+          aria-activedescendant={showSuggestions && active >= 0 ? `${listId}-${active}` : undefined}
+          autoComplete="off" maxLength={200} value={note}
+          onClick={() => { setSuggesting(true); setActive(-1); }}
+          onChange={(event) => updateNote(event.target.value)} placeholder="入力・過去のメモから選択" />
+      )}
+      {showSuggestions && (
+        <ul id={listId} className={styles.noteSuggestions} role="listbox" aria-label="過去のメモ">
+          {candidates.map((candidate, index) => (
+            <li key={candidate} id={`${listId}-${index}`} role="option" aria-selected={active === index}
+              onPointerDown={event => event.preventDefault()}
+              onClick={() => {
+                onChange(candidate);
+                setSuggesting(false);
+                setActive(-1);
+              }}>{candidate}</li>
+          ))}
+        </ul>
+      )}
       <span className={styles.noteMeasureFrame} aria-hidden="true">
         <span ref={measure} className={styles.noteMeasure}>{note}</span>
       </span>
       {expanded && (
         <div className={styles.noteExpansion}>
-          <textarea aria-label="長いメモを編集" value={note} maxLength={200} rows={3} onFocus={() => setExpandedFocused(true)} onChange={(event) => updateNote(event.target.value)} />
+          <textarea aria-label="長いメモを編集" role="combobox" aria-autocomplete="list" aria-expanded={showSuggestions} aria-controls={listId} aria-activedescendant={showSuggestions && active >= 0 ? `${listId}-${active}` : undefined} value={note} maxLength={200} rows={3} onFocus={() => setExpandedFocused(true)} onChange={(event) => updateNote(event.target.value)} />
         </div>
       )}
     </div>
@@ -139,11 +215,7 @@ function ExpenseFields({ draft, categories, disabled, compact, noteOptions = [],
       </div>
       <div className={styles.noteField}>
         <label htmlFor={noteId}>メモ</label>
-        {compact ? (
-          <CompactExpenseNote id={noteId} note={draft.note} options={noteOptions} onChange={(note) => onChange({ note })} />
-        ) : (
-          <textarea id={noteId} rows={3} maxLength={200} value={draft.note} onChange={(event) => onChange({ note: event.target.value })} placeholder="例：昼食" />
-        )}
+        <ExpenseNote id={noteId} note={draft.note} options={noteOptions} compact={compact} onChange={(note) => onChange({ note })} />
       </div>
       <label>金額（円）<input type="text" inputMode="numeric" value={draft.amount} maxLength={10} placeholder="例：1200" onChange={(event) => onChange({ amount: event.target.value })} /></label>
       <label>区分
@@ -214,7 +286,7 @@ export function ExpenseTool() {
   const monthCategories = useMemo(() => [...new Set(monthRows.map(record => record.category))].sort((a, b) => a.localeCompare(b, 'ja')), [monthRows]);
   const categoryOptions = useMemo(() => [...new Set([...DEFAULT_CATEGORIES, ...data.records.map(record => record.category)])].sort((a, b) => a.localeCompare(b, 'ja')), [data.records]);
   const byCategory = useMemo(() => categoryExpenses(monthRows), [monthRows]);
-  const noteOptions = useMemo(() => recentExpenseNotes(data.records, addition.category), [data.records, addition.category]);
+  const noteOptions = useMemo(() => recentExpenseNotes(data.records), [data.records]);
   const activeFilter = monthCategories.includes(categoryFilter) ? categoryFilter : '';
   const rows = activeFilter ? monthRows.filter(record => record.category === activeFilter) : monthRows;
 
@@ -383,7 +455,7 @@ export function ExpenseTool() {
               </div>
             )}
             <form onSubmit={(event) => void saveEdit(event)} noValidate>
-              <ExpenseFields draft={editing.draft} categories={categoryOptions} disabled={unavailable} onChange={(next) => {
+              <ExpenseFields draft={editing.draft} categories={categoryOptions} noteOptions={noteOptions} disabled={unavailable} onChange={(next) => {
                 setEditing(state => state ? { ...state, draft: { ...state.draft, ...next } } : state);
                 setEditError('');
               }}>

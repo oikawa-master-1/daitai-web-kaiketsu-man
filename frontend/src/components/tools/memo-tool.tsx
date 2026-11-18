@@ -7,6 +7,7 @@ import { getNextMemoOrder, moveMemo as reorderMemos, sortMemos, validateMemoGrou
 import { reorderMemoRecords, storageMessage } from '@/lib/browser-storage';
 import type { GroupRecord, MemoRecord } from '@/lib/tool-models';
 import { ToolBackup } from '@/components/tools/tool-backup';
+import { Icon } from '@/components/icons';
 import { MemoGroupSettings } from './memo-group-settings';
 import styles from './memo-tool.module.css';
 
@@ -41,6 +42,9 @@ export function MemoTool() {
   const [formError, setFormError] = useState('');
   const [operating, setOperating] = useState(false);
   const [backupBusy, setBackupBusy] = useState(false);
+  const [fitWorkspace, setFitWorkspace] = useState(false);
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const editorPaneRef = useRef<HTMLDivElement>(null);
   const operationLock = useRef(false);
   const titleRef = useRef<HTMLInputElement>(null);
   const openedFromHome = useRef(false);
@@ -68,6 +72,45 @@ export function MemoTool() {
   }, [memos.records, sortedGroups, groupIds]);
   const settingsGroup = settings ? groups.records.find(group => group.id === settings) ?? null : null;
   const status = busy ? '処理しています…' : notice || (dirty ? '編集中の変更はまだ保存されていません。' : '');
+
+  function toggleWorkspaceFit() {
+    const workspace = workspaceRef.current;
+    if (!fitWorkspace && workspace) {
+      workspace.style.setProperty('--memo-normal-height', `${workspace.getBoundingClientRect().height}px`);
+    }
+    setFitWorkspace(!fitWorkspace);
+    if (fitWorkspace) return;
+    const mobile = window.matchMedia('(max-width: 700px)').matches;
+    const target = mobile && editor ? editorPaneRef.current : workspaceRef.current;
+    if (!target) return;
+    window.requestAnimationFrame(() => {
+      revealWorkspace(target);
+      if (target === editorPaneRef.current) target.focus({ preventScroll: true });
+    });
+  }
+
+  function revealWorkspace(target: HTMLElement) {
+    const top = Number.parseFloat(window.getComputedStyle(target).getPropertyValue('--header-height')) + 8;
+    const bounds = target.getBoundingClientRect();
+    if (bounds.top >= top && bounds.bottom <= window.innerHeight - 8) return;
+    window.scrollTo({ top: bounds.top + window.scrollY - top, behavior: 'instant' });
+  }
+
+  useEffect(() => {
+    if (!fitWorkspace) return;
+    let frame = 0;
+    const onResize = () => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => {
+        const workspace = workspaceRef.current;
+        if (!workspace || window.matchMedia('(max-width: 700px)').matches) return;
+        const { top } = workspace.getBoundingClientRect();
+        if (top >= 0 && top < window.innerHeight) revealWorkspace(workspace);
+      });
+    };
+    window.addEventListener('resize', onResize);
+    return () => { window.removeEventListener('resize', onResize); window.cancelAnimationFrame(frame); };
+  }, [fitWorkspace]);
 
   useEffect(() => {
     if (settings && !loading && !groups.records.some(group => group.id === settings)) setSettings(null);
@@ -216,10 +259,18 @@ export function MemoTool() {
     {formError && <p className={styles.error} role="alert">{formError}</p>}
     <p className={styles.status} role="status" aria-live="polite" hidden={!status}>{status}</p>
 
-    <div className={styles.workspace}>
+    <div ref={workspaceRef} className={`${styles.workspaceFrame} ${fitWorkspace ? styles.fitted : ''}`}>
+      <div className={styles.workspaceToolbar}>
+        <button type="button" className="button-secondary" aria-controls="memo-workspace" onClick={toggleWorkspaceFit}>
+          <Icon name={fitWorkspace ? 'shrink' : 'expand'} size={16} />
+          {fitWorkspace ? '通常表示に戻す' : '画面にフィット'}
+        </button>
+      </div>
+    <div id="memo-workspace" className={styles.workspace}>
       <aside className={styles.listPane} aria-label="メモ一覧とグループ">
         <div className={styles.listHeader}><h2>メモ一覧</h2></div>
         <button type="button" className={`button-link ${styles.newMemo}`} disabled={busy || unavailable} onClick={() => createMemo()}>新しいメモ</button>
+        <div className={styles.listScroll}>
         <details className={styles.groupManager}>
           <summary>グループを管理</summary>
           <form onSubmit={addGroup} className={styles.addGroup}>
@@ -241,9 +292,10 @@ export function MemoTool() {
           </li>)}</ul>
           {!loading && !storageError && section.records.length === 0 && <p className={styles.emptyList}>メモはありません</p>}
         </section>)}</div>
+        </div>
       </aside>
 
-      <div className={styles.editorPane}>
+      <div ref={editorPaneRef} className={styles.editorPane} tabIndex={-1}>
         {editor ? <>
           <div className={styles.editorHeading}><h2>{editor.isNew ? '新しいメモ' : 'メモを編集'}</h2><span className={conflict || dirty || editor.isNew ? styles.unsavedBadge : styles.savedBadge}>{conflict ? '内容を確認' : dirty || editor.isNew ? '未保存' : '保存済み'}</span></div>
           {conflict && <div className={styles.conflict} role="alert"><strong>このメモは、ほかの画面で更新または削除されています。</strong><p>編集中の内容は残しています。最新の内容を読み直すか、新しいメモとして保存してください。</p><div className={styles.actions}><button type="button" className="button-secondary" disabled={busy || unavailable} onClick={discardChanges}>最新版を読み直す</button><button type="button" className="button-secondary" disabled={busy || unavailable} onClick={copyDraft}>新しいメモにする</button></div></div>}
@@ -251,11 +303,12 @@ export function MemoTool() {
           <div className={styles.field}><label htmlFor="memo-title">タイトル</label><input ref={titleRef} id="memo-title" value={editor.record.title} maxLength={TITLE_LIMIT} readOnly={busy || unavailable} onChange={(event) => updateDraft({ title: event.target.value })} placeholder="無題のメモ" /><span className={styles.characterCount}>{editor.record.title.length} / {TITLE_LIMIT}文字</span></div>
           <div className={styles.field}><label htmlFor="memo-group">グループ</label><select id="memo-group" value={selectedGroupId} onChange={(event) => updateDraft({ groupId: event.target.value || null })} disabled={busy || unavailable}><option value="">未分類</option>{sortedGroups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}</select></div>
           </div>
-          <div className={styles.field}><label htmlFor="memo-body">本文</label><textarea id="memo-body" value={editor.record.body} maxLength={BODY_LIMIT} readOnly={busy || unavailable} onChange={(event) => updateDraft({ body: event.target.value })} placeholder="ここにメモを書いてください" rows={14} spellCheck={false} /><span className={styles.characterCount}>{editor.record.body.length.toLocaleString('ja-JP')} / 100,000文字</span></div>
+          <div className={`${styles.field} ${styles.bodyField}`}><label htmlFor="memo-body">本文</label><textarea id="memo-body" value={editor.record.body} maxLength={BODY_LIMIT} readOnly={busy || unavailable} onChange={(event) => updateDraft({ body: event.target.value })} placeholder="ここにメモを書いてください" rows={14} spellCheck={false} /><span className={styles.characterCount}>{editor.record.body.length.toLocaleString('ja-JP')} / 100,000文字</span></div>
           <div className={styles.editorActions}><div className={styles.actions}><button type="button" className="button-link" disabled={busy || unavailable || !dirty || conflict} onClick={() => saveMemo()}>{memos.saving ? '保存しています…' : 'メモを保存'}</button><button type="button" className="button-secondary" disabled={busy || unavailable || !dirty} onClick={discardChanges}>変更を破棄</button></div><button type="button" className={styles.deleteButton} disabled={busy || unavailable || conflict} onClick={deleteMemo}>{editor.isNew ? '下書きを破棄' : 'メモを削除'}</button></div>
           <p className={styles.saveHint}>変更は10分ごと、またはサイト内のリンクで別ページへ移動するときに保存します。{!editor.isNew && <> 最終保存：{formatTime(editor.record.updatedAt)}</>}</p>
         </> : <div className={styles.emptyEditor}><h2>メモを書き留めましょう</h2><p>一覧からメモを選ぶか、「新しいメモ」を押してください。</p><p>編集内容は10分ごとに自動保存します。すぐ残したいときは手動でも保存できます。</p></div>}
       </div>
+    </div>
     </div>
     <ToolBackup kind="memo" onBusyChange={setBackupBusy} beforeImport={confirmDiscard} onImported={afterImport} disabled={busy || unavailable} />
     {settings !== null && (settings === '' || settingsGroup) && <MemoGroupSettings key={settings} group={settingsGroup} groups={groups.records} busy={busy || loading} storageError={storageError} onSave={saveGroup} onDelete={() => settingsGroup ? deleteGroup(settingsGroup) : Promise.resolve(false)} onCreate={() => createMemo('')} onClose={() => setSettings(null)} />}

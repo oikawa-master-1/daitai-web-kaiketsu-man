@@ -6,7 +6,7 @@ import { backupCount, mergeMemoBackup, parseBackup, type BackupKind, type ToolBa
 import type { CalendarRecord, GroupRecord, MemoRecord } from '@/lib/tool-models';
 import type { ExpenseRecord } from '@/lib/expense-utils';
 import type { MonthlyBudgetRecord } from '@/lib/dashboard-utils';
-import type { StudyQuestion } from '@/lib/study-utils';
+import type { StudyQuestion, StudyCategoryRecord, StudyReviewRecord } from '@/lib/study-utils';
 
 export function ToolBackup({ kind, disabled = false, beforeImport, onImported, onBusyChange }: { kind: BackupKind; disabled?: boolean; beforeImport?: () => boolean; onImported: () => void | Promise<void>; onBusyChange?: (busy: boolean) => void }) {
   const [busy, setBusy] = useState(false);
@@ -24,7 +24,11 @@ export function ToolBackup({ kind, disabled = false, beforeImport, onImported, o
         ? { ...common, kind, data: { memos: await readRecords<MemoRecord>('memos'), groups: await readRecords<GroupRecord>('memo-groups') } }
         : kind === 'calendar' ? { ...common, kind, data: { entries: await readRecords<CalendarRecord>('calendar') } }
         : kind === 'expense' ? { ...common, kind, data: { entries: await readRecords<ExpenseRecord>('expenses'), budget: (await readRecords<MonthlyBudgetRecord>('expense-settings'))[0] ?? null } }
-        : { ...common, kind, data: { questions: await readRecords<StudyQuestion>('study-questions') } };
+        : { ...common, kind, data: {
+          questions: await readRecords<StudyQuestion>('study-questions'),
+          categories: await readRecords<StudyCategoryRecord>('study-categories'),
+          review: await readRecords<StudyReviewRecord>('study-review'),
+        } };
       parseBackup(backup, kind);
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
       if (blob.size > 10 * 1024 * 1024) throw new Error('バックアップが10MBを超えています。本文を手元にも控え、記録の量を確認してください。');
@@ -58,7 +62,11 @@ export function ToolBackup({ kind, disabled = false, beforeImport, onImported, o
         expenses: { records: backup.data.entries },
         ...(Object.hasOwn(backup.data, 'budget') ? { 'expense-settings': backup.data.budget === null ? { deleteIds: ['monthly-budget'] } : { records: [backup.data.budget!] } } : {}),
       });
-      else await writeStores({ 'study-questions': { records: backup.data.questions } });
+      else await writeStores({
+        'study-questions': { records: backup.data.questions },
+        ...(backup.data.categories ? { 'study-categories': { records: backup.data.categories } } : {}),
+        ...(backup.data.review ? { 'study-review': { records: backup.data.review } } : {}),
+      });
       await onImported();
       setMessage(`${count}件の記録をこのブラウザ内に読み込みました。`);
     } catch (cause) { setError(cause instanceof SyntaxError ? 'JSONとして読み取れませんでした。書き出したファイルを確認してください。' : storageMessage(cause)); }

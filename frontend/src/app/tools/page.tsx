@@ -18,7 +18,9 @@ export default function ToolsPage() {
       <h1>機能一覧</h1>
       <p className="page-lead">やりたいことに合わせて、ツールを選べます。</p>
       {CATEGORIES.map((category) => {
-        const tools = TOOLS.filter((tool) => tool.category === category.id);
+        const tools = TOOLS
+          .filter((tool) => tool.category === category.id)
+          .sort((a, b) => a.directoryOrder - b.directoryOrder);
         if (!tools.length) return null;
         return (
           <section key={category.id} aria-labelledby={`directory-${category.id}`}>

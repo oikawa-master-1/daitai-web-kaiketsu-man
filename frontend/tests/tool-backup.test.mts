@@ -124,3 +124,26 @@ test('メモの旧バックアップは順序なしで読み込み、新形式�
   }
   assert.deepEqual(source, before);
 });
+
+test('学習の旧JSONとカテゴリ・復習ID付きJSONを互換に読み込む', () => {
+  const question = {
+    id: 'q1', category: 'AWS', prompt: '問題', explanation: '', createdAt: date, updatedAt: date,
+    choices: [{ id: 'a', text: 'A', isCorrect: true, explanation: '' }, { id: 'b', text: 'B', isCorrect: false, explanation: '' }],
+    extra: { source: 'example' },
+  };
+  const old = { app: 'daitai-web-kaiketsu-man', version: 1, kind: 'study', exportedAt: date, data: { questions: [question] } };
+  const oldParsed = parseBackup(old, 'study');
+  assert.equal(oldParsed.kind, 'study');
+  if (oldParsed.kind !== 'study') throw new Error('unexpected kind');
+  assert.equal(Object.hasOwn(oldParsed.data, 'review'), false);
+  assert.deepEqual(oldParsed.data.questions[0].extra, { source: 'example' });
+  const next = { ...old, data: { ...old.data, categories: [{ id: 'c1', name: 'AWS' }], review: [{ id: 'q1', updatedAt: date }] } };
+  const parsed = parseBackup(next, 'study');
+  assert.equal(parsed.kind, 'study');
+  if (parsed.kind !== 'study') throw new Error('unexpected kind');
+  assert.deepEqual(parsed.data.categories, next.data.categories);
+  assert.deepEqual(parsed.data.review, next.data.review);
+  assert.throws(() => parseBackup({ ...next, data: { ...next.data, categories: [{ id: 'c1', name: 'AWS' }, { id: 'c2', name: 'ＡＷＳ' }] } }, 'study'), /カテゴリ/);
+  assert.throws(() => parseBackup({ ...next, data: { ...next.data, review: [{ id: 'q1', updatedAt: 'bad' }] } }, 'study'));
+  assert.deepEqual(next.data.questions[0].extra, { source: 'example' });
+});
