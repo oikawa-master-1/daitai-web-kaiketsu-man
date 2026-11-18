@@ -1,0 +1,36 @@
+.form { min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: 5px; background: #fff; }
+.heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+.heading h3 { margin: 0; color: var(--navy); font-size: 18px; }
+.fields { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.fields > label, .choice > label { font-size: 13px; font-weight: 700; color: var(--navy); }
+.fields > label { margin-top: 8px; }
+.fields select, .fields textarea { display: block; width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid #b8c9dc; border-radius: 4px; color: #1c304b; background: #fff; font: inherit; font-size: 14px; line-height: 1.65; }
+.fields textarea { overflow: hidden; resize: none; overflow-wrap: anywhere; }
+.fields textarea[aria-invalid="true"], .fields select[aria-invalid="true"] { border-color: #a7463f; }
+.fields:disabled { opacity: .7; }
+.choicesHeading h4 { margin: 12px 0 3px; color: var(--navy); font-size: 15px; }
+.choicesHeading p { margin: 0; font-size: 12px; color: var(--muted); }
+.choice { display: grid; gap: 7px; min-width: 0; margin: 3px 0; padding: 12px; border: 1px solid #d0deed; border-radius: 5px; background: #f8fafd; }
+.choice legend { color: #244d79; font-size: 13px; font-weight: 700; }
+.choiceHeader { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.correct { display: inline-flex; align-items: center; gap: 6px; color: #254d75; font-size: 13px; }
+.correct input { width: 17px; height: 17px; accent-color: #0753b8; }
+.explanation summary { cursor: pointer; color: #365d85; font-size: 12px; }
+.explanation textarea { margin-top: 6px; }
+.actions, .questionNavigation { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.questionNavigation { margin: 0 0 14px; }
+.questionNavigation button { padding: 6px 10px; border: 1px solid #bdcee2; background: #fff; color: #254d75; font-size: 13px; }
+.questionNavigation button.active { background: #e6f0fd; border-color: #7da6d1; font-weight: 700; }
+.deleteButton { min-height: 32px; padding: 5px 8px; border: 1px solid #dfc6c3; border-radius: 4px; background: #fff; color: #913e37; font-size: 12px; }
+.deleteButton:hover:not(:disabled) { background: #fff0ed; }
+.form button:disabled { opacity: .5; cursor: not-allowed; }
+.error { margin: 10px 0; padding: 10px 12px; border: 1px solid #e1bdba; border-radius: 4px; background: #fff7f5; color: #7b302c; font-size: 13px; overflow-wrap: anywhere; }
+.error p { margin: 0; }
+.error ul { margin: 6px 0 0; padding-left: 20px; }
+.error button { padding: 2px 0; border: 0; background: transparent; color: inherit; text-align: left; text-decoration: underline; }
+.fieldError { margin: 0; color: #913e37; font-size: 12px; }
+@media (max-width: 700px) {
+  .form { padding: 13px; }
+  .fields textarea, .fields select { font-size: 16px; }
+  .actions button, .questionNavigation button, .deleteButton { min-height: 44px; }
+}

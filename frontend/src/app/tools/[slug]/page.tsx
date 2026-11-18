@@ -3,6 +3,10 @@ import { notFound } from "next/navigation";
 import { TOOLS, ARTICLES } from "@/lib/site-data";
 import { pageMetadata } from "@/lib/metadata";
 import { MemoTool } from "@/components/tools/memo-tool";
+import { MemoGuide } from "@/components/tools/memo-guide";
+import { ToolGuide } from "@/components/tools/tool-guide";
+import { everydayToolGuides, type ToolGuideContent } from "@/lib/tool-guide-content";
+import { developerToolGuides } from "@/lib/developer-tool-guides";
 import { CalendarTool } from "@/components/tools/calendar-tool";
 import { ExpenseTool } from "@/components/tools/expense-tool";
 import { StudyTool } from "@/components/tools/study-tool";
@@ -41,6 +45,9 @@ const IMPLEMENTATIONS = {
 };
 
 type Props = { params: Promise<{ slug: string }> };
+const guides = { ...everydayToolGuides, ...developerToolGuides } satisfies Record<
+  Exclude<keyof typeof IMPLEMENTATIONS, 'memo'>, ToolGuideContent
+>;
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -59,7 +66,8 @@ export default async function ToolPage({ params }: Props) {
   const tool = TOOLS.find((item) => item.slug === slug);
   if (!tool) notFound();
 
-  const Component = IMPLEMENTATIONS[tool.slug as keyof typeof IMPLEMENTATIONS];
+  const toolSlug = tool.slug as keyof typeof IMPLEMENTATIONS;
+  const Component = IMPLEMENTATIONS[toolSlug];
   const readings = ARTICLES.filter((article) => article.toolSlugs.includes(tool.slug));
   if (tool.status === 'available' && Component) return (
     <article className="tool-page">
@@ -68,28 +76,27 @@ export default async function ToolPage({ params }: Props) {
         <h1>{tool.name}</h1>
       </header>
       <Component />
-      <section className="tool-guide" aria-labelledby="tool-guide-title">
-        <h2 id="tool-guide-title">使い方</h2>
-        <p>{tool.intro}</p>
-        <ol>{tool.tips.map((tip) => <li key={tip}>{tip}</li>)}</ol>
-      </section>
-      {readings.length > 0 && (
-        <section className="tool-guide tool-readings" aria-labelledby="tool-readings-title">
-          <h2 id="tool-readings-title">読みもの</h2>
-          {readings.map((article) => (
-            <article key={article.slug} id={article.slug} className="prose">
-              <h3>{article.title}</h3>
-              <p>{article.description}</p>
-              {article.sections.map((section) => (
-                <section key={section.heading}>
-                  <h4>{section.heading}</h4>
-                  {section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-                  {section.bullets && <ul>{section.bullets.map((bullet) => <li key={bullet}>{bullet}</li>)}</ul>}
-                </section>
+      {toolSlug === 'memo' ? <MemoGuide /> : (
+        <ToolGuide idPrefix={toolSlug} featureHeading={`${tool.name}の特徴`} content={guides[toolSlug]}>
+          {readings.length > 0 && (
+            <section className="tool-guide tool-readings" aria-labelledby="tool-readings-title">
+              <h2 id="tool-readings-title">読みもの</h2>
+              {readings.map((article) => (
+                <article key={article.slug} id={article.slug} className="prose">
+                  <h3>{article.title}</h3>
+                  <p>{article.description}</p>
+                  {article.sections.map((section) => (
+                    <section key={section.heading}>
+                      <h4>{section.heading}</h4>
+                      {section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+                      {section.bullets && <ul>{section.bullets.map((bullet) => <li key={bullet}>{bullet}</li>)}</ul>}
+                    </section>
+                  ))}
+                </article>
               ))}
-            </article>
-          ))}
-        </section>
+            </section>
+          )}
+        </ToolGuide>
       )}
     </article>
   );

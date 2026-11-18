@@ -1,15 +1,15 @@
 export type SiteNotice = {
   date: string;
   title: string;
-  href: string;
+  href?: string;
 };
 
-// 新しいお知らせを先頭に追加する。
+// 日付の降順。同日の項目はこの配列の登録順で表示する。
 export const SITE_NOTICES: readonly SiteNotice[] = [
-  { date: '2026-11-05', title: 'トップで最近のメモ・予定・支出を確認できるようにしました', href: '/#workspace' },
-  { date: '2026-11-05', title: 'メモの10分ごとの自動保存に対応しました', href: '/tools/memo/#tool-guide-title' },
-  { date: '2026-11-05', title: 'メモのグループ表示と並び替えを改善しました', href: '/tools/memo/' },
-  { date: '2026-11-04', title: '支出管理・学習ノート・テキスト整形・JSON整形を追加しました', href: '/about/' },
-  { date: '2026-11-04', title: 'メモとカレンダーを追加しました', href: '/tools/calendar/' },
+  { date: '2026-11-05', title: 'トップページでメモ・予定・支出をまとめて確認できるようになりました', href: '/' },
+  { date: '2026-11-05', title: 'メモの自動保存に対応しました。メモ画面を開いている間、編集中の変更を10分ごとに自動保存します', href: '/tools/memo/#tool-guide-title' },
+  { date: '2026-11-05', title: 'メモをグループごとに整理しやすくなりました', href: '/tools/memo/' },
+  { date: '2026-11-04', title: '便利ツールを4種類追加しました', href: '/tools/' },
+  { date: '2026-11-04', title: 'メモ・カレンダー機能を公開しました', href: '/tools/' },
   { date: '2026-11-03', title: '公開に向けて、サイトを準備しています', href: '/about/' },
-];
+].sort((a, b) => b.date.localeCompare(a.date));

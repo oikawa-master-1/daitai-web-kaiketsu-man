@@ -1,12 +1,12 @@
 # 公開URL・SEOの運用方針案
 
-作成日：2026-11-02。更新日：2026-11-05。対象：`daitai-web-kaiketsu-man`。CloudFront標準ドメインでβ公開する方針を決定しました。公開トップの静的ルーティングは実装済み、AWS配信は未実施です。
+作成日：2026-11-02。更新日：2026-11-11。対象：`daitai-web-kaiketsu-man`。2026-11-10にCloudFront標準ドメインでβ版を初回配信しました。公開後のSEO監査と記事化の記録は第8節を参照してください。
 
 βでは`https://dxxxxxxxxxxxxx.cloudfront.net/`形式の標準URLを使い、独自ドメインは取得せず、利用状況を見て将来検討します。以下のパス案はβの標準ホスト名にも適用できる設計案です。公開・計測・独自ドメイン移行の課題と完了条件は[公開に向けた残課題](残課題.md)を正本とします。
 
 ## 現在の実装範囲（2026-11-05）
 
-`/`、`/tools/`（機能一覧）、`/tools/{slug}/`（17ツール提供）、`/articles/{slug}/`（旧記事URLからの案内4件）、`/about/`、`/technical-notes/`、`/notices/`、法務・連絡案内と404を静的生成する。ツールへは左メニューと機能一覧から移動でき、トップの一覧・検索・カテゴリはダッシュボードへ変更する（2026-11-05、ローカルChromeで受入確認済み）。`/app/`は未実装。17ツールは公開オリジン設定時にindex対象とする。公開先オリジンをNEXT_PUBLIC_SITE_URLに設定するまで全体noindex・robotsクロール停止とし、架空canonicalを出さない。設定後はトップ・About・技術ノート一覧・お知らせ一覧・機能一覧・提供中の17ツールをサイトマップに含める。読みものの本文は関連ツールに掲載し、旧記事URLの案内ページはnoindexとし、サイトマップから除外する。公開先未設定の最終成果物へ戻し、全HTMLのnoindex・空サイトマップ・robotsのクロール停止・仮canonicalなしも確認済み。
+`/`、`/tools/`（機能一覧）、`/tools/{slug}/`（17ツール提供）、`/articles/{slug}/`（旧記事URLからの案内4件）、`/about/`、`/technical-notes/`、`/notices/`、法務・連絡案内と404を静的生成する。ツールへは左メニューと機能一覧から移動でき、トップの一覧・検索・カテゴリはダッシュボードへ変更する（2026-11-05、ローカルChromeで受入確認済み）。`/app/`は未実装。17ツールは公開オリジン設定時にindex対象とする。公開先オリジンをNEXT_PUBLIC_SITE_URLに設定するまで全体noindex・robotsクロール停止とし、架空canonicalを出さない。設定後はトップ・About・お知らせ一覧・機能一覧・提供中の17ツールをサイトマップに含め、技術ノート一覧は記事がある場合に掲載する。読みものの本文は関連ツールに掲載し、旧記事URLの案内ページはnoindexとし、サイトマップから除外する。公開先未設定の最終成果物へ戻し、全HTMLのnoindex・空サイトマップ・robotsのクロール停止・仮canonicalなしも確認済み。
 
 技術ノートはnote記事への外部リンク一覧で、初期0件です。0件の一覧はnoindex・サイトマップ除外とし、記事の実URL登録と公開元設定が揃ったビルドで一覧をindex対象へ変更します。noteの外部記事URLをこのサイトのサイトマップへ含めません。登録方法は[公開技術ノート運用](frontend/公開技術ノート運用.md)を参照します。
 
@@ -71,3 +71,57 @@ SEOは検索エンジン最適化です。SSOはログインを統一する仕�
 - [Google：クロールとインデックス](https://developers.google.com/search/docs/crawling-indexing)
 - [AWS公開構成案](AWS構成案.md)
 - [フォルダ構成・運用ルール](フォルダ構成と運用ルール.md)
+
+## 8. note記事用の記録：個人開発サイトのSEOを確認する
+
+仮題は「Next.jsで作った個人開発サイトのSEO、公開後に何を確認したか」。初心者向けの備忘録として、用語を確認してから、だいたいWebで解決するマンのコード・生成HTML・公開URLで確かめたことを順に紹介する。2026-11-11の監査は読み取りのみ。以下の改善候補は、この監査時点では未実施。
+
+### SEOとは何か、どこを評価するか
+
+SEO（Search Engine Optimization）は、検索エンジンがページを見つけて理解し、検索する人が結果から自分の目的に合うページを選びやすくする取り組み。記事では次の違いを、たとえば「画像からAAを作る」という検索と `/tools/ascii-art/` の対応で説明する。
+
+| 観点 | 記事で説明する内容 | このPJでの確認方法 |
+| --- | --- | --- |
+| 発見・クロール | クローラーがリンクやサイトマップからURLを知り、ページを取得する。検索候補にするには、Googlebotがアクセスでき、HTTP 200で登録対象の内容が取得できることが基本 | トップのHTMLからツールへリンクできるか、robots.txtで許可されているか、配信先から200が返るかを確認 |
+| インデックス・正規URL | インデックスは検索用の登録。canonicalは同じ内容のURLが複数あるときに優先したいURLを伝える。サイトマップは発見と正規URLの手がかり。最終的にGoogleが選んだURLと登録状況はSearch Consoleで確認する | HTMLのcanonicalとサイトマップを比較し、Google側の結果は別途URL検査で確認する |
+| 検索語との関連性と内容の質 | 何ができるページか、目的を果たすのに十分か、説明が正確で信頼できるかを考える。Googleは複数の仕組みやシグナルを使う。固定の配点表や、全ページに当てはまる文字数目標は公開されていない | 「画像からAAを作成」「作業時間から休憩を引いて集計」など、実際の機能と検索する人の目的がタイトル・本文から伝わるか確認 |
+| 検索結果の表示・利用体験 | titleは検索結果のタイトルの候補、descriptionは説明文の候補。検索語によってGoogleが本文などから選び直すこともある。HTTPS、モバイル表示、実際の読み込みや操作の快適さも確認する | 今回はHTMLとHTTPS応答を確認。Core Web Vitalsの実測は未実施。JSON-LDは検索結果の表示形式を補う施策として扱う |
+| 結果の計測 | Search Consoleの表示回数、クリック数、CTR（クリック数÷表示回数）、平均掲載順位をページ・検索語別に追う。これらは観測指標。CloudFrontのリクエスト数やPVとは集計対象が異なる | 変更日・対象URL・検索語・観測期間を記録し、比較する。今回の監査で順位や流入の増加は測定していない |
+
+### このPJで実装していたことと、今回確認した結果
+
+- **画面をURLに分けた。** 旧版は1枚のHTMLをタブで切り替えていた。公開版ではNext.jsの静的出力と `generateStaticParams` を使い、17ツールに個別URLを持たせた。各ページの使い方や関連する読みものは初期HTMLに入り、利用者が入力したメモや予定はブラウザ内に保存する。記事では「SEOのためにフォルダ名を決める」と「公開URLと本文を設計する」の違いを説明する。[Next.js設定](../frontend/next.config.ts) · [ツール共通ページ](../frontend/src/app/tools/%5Bslug%5D/page.tsx)
+- **公開用のMetadataを出した。** GitHub ActionsでCloudFrontのHTTPSオリジンを `NEXT_PUBLIC_SITE_URL` に渡してビルドする。公開サイトと一時フォルダの公開用ビルドを照合し、トップ・機能一覧・全17ツール・技術ノート・旧読みもの4ページの計24ページで、タイトル・説明・H1などの出力が一致した。トップと全17ツールはHTTP 200、ツールごとに固有のtitle・descriptionとH1が1つある。トップの初期HTMLから全17ツールへのリンクを確認した。[Metadata](../frontend/src/lib/metadata.ts) · [配信ワークフロー](../.github/workflows/beta-site.yml)
+- **検索対象とURLを揃えた。** 公開のrobots.txtとsitemap.xmlはHTTP 200。サイトマップの全21 URLがHTTP 200を返し、それぞれのcanonicalと一致した。未知のURLでは404が返った。公開URLを渡さないビルドはクロール停止・空のサイトマップ・仮canonicalなし。CloudFrontを意図的に停止していた間はDNSでアドレスを取得できず、再公開の反映後に200を確認した。[robots.txtの生成](../frontend/src/app/robots.ts) · [サイトマップの生成](../frontend/src/app/sitemap.ts)
+- **検索対象にしないページを決めた。** 技術ノートは当時0件だったため、公開HTMLは `noindex, follow` でサイトマップの対象外。note記事を登録すると、一覧が検索対象となる設計。旧読みもの4件は本文を関連ツール内に移したため、旧URLは案内ページとして残し、検索対象から外している。[技術ノートの定義](../frontend/src/lib/technical-notes.ts) · [旧読みものページ](../frontend/src/app/articles/%5Bslug%5D/page.tsx)
+- **残った課題を確かめた。** 「メモ」「カレンダー」など一部の検索向けタイトルが短く、グループ整理や実働時間集計などの特徴が本文にしかない。CloudFrontでは `/tools/memo` と `/tools/memo/index.html` も200を返すが、いずれもcanonicalは `/tools/memo/`。公開HTMLにJSON-LDは未実装。これらを区別し、クロール不能といった問題と同じ優先度にしない。[ツールの文言](../frontend/src/lib/site-data.ts) · [CloudFrontのURL処理](../infrastructure/viewer-request.js)
+
+### 次の作業を記事に反映する方法
+
+改善を実施したら、日付、対象URL、変更前後の表示またはHTTP応答、確認方法、公開したコミット、Search Consoleの観測結果を追記する。実施前の候補と適用済みの変更を区別する。改善前後のデータが揃うまでは、流入が増えたという結論は出さない。
+
+1. 再公開したURLをSearch Consoleで検査し、サイトマップの提出と登録状況を記録する。
+2. 代表ツールのtitle・descriptionを具体化し、変更前後のHTMLを保存する。画面の短いツール名との使い分けも記事の題材にする。
+3. 技術ノートへ公開済み記事と自サイト向けの要約を追加し、該当するツールへリンクする。
+4. 配信後の自動確認を全ツールに広げ、URL別表記の恒久転送は正規URLの選ばれ方を見て判断する。構造化データは必要性とGoogleの対応条件を確認してから検討する。
+
+記事の順番は、公開時の疑問 → SEOと検索の仕組み → 静的サイトで用意したもの → 実際に使った確認方法と結果 → 優先して直す点 → Search Consoleで経過を追う、を想定する。初回は確認した時点の備忘録として成立させ、流入の比較ができたら続編につなげる。
+
+- [Google Search Central：SEOスターターガイド](https://developers.google.com/search/docs/fundamentals/seo-starter-guide)
+- [Google Search Central：検索登録の技術要件](https://developers.google.com/search/docs/essentials/technical)
+- [Google Search Central：ユーザーに役立つコンテンツの自己評価](https://developers.google.com/search/docs/fundamentals/creating-helpful-content)
+- [Google Search Central：タイトルリンク](https://developers.google.com/search/docs/appearance/title-link) · [スニペット](https://developers.google.com/search/docs/appearance/snippet)
+- [Google Search Central：正規URLの指定](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls) · [ページの利用体験](https://developers.google.com/search/docs/appearance/page-experience)
+- [Search Console：URL検査](https://support.google.com/webmasters/answer/9012289) · [検索パフォーマンス](https://support.google.com/webmasters/answer/7576553)
+
+### 実施記録：トップページの検索向け文言と見出し（2026-11-11）
+
+- 変更前のtitleは「だいたいWebで解決するマン｜日々の作業を楽にする便利ツール」。変更後は「だいたいWebで解決するマン｜登録不要・無料の便利ツール集」。トップだけでtitleを上書きし、共通のタイトルテンプレートは各ページで引き続き使う。[トップのMetadata](../frontend/src/app/page.tsx)
+- meta descriptionには、メモ・カレンダーに加え、JSON整形・ファイル比較・画像ツールを具体例として記載した。H1は「日々の作業を、ちょっと楽に。」から「日々の作業を、Webでもっと手軽に。」へ変更し、直下の説明で登録不要・無料で使えることを伝える。[トップの表示](../frontend/src/components/home-content.tsx)
+- 公開URLを設定した静的ビルドを変更前と照合し、トップのtitle・description・H1を確認した。canonical・OGP・robots・サイトマップ・17ツールのMetadataは一致した。PC幅とスマホ幅で表示とナビゲーションを確認し、ローカルでメモ・予定・支出の保存結果がトップに出ることも確認した。
+- ローカル検証済み。公開適用日とSearch Consoleの結果は公開後に記録する。
+
+### 実施記録：トップから代表ツールへの内部リンク（2026-11-11）
+
+- キャッチコピーと記録カードの間に、メモ・カレンダー・昼メシ裁判・SQL整形への固定リンクを追加した。既存のサイドバーは全ツールの入口として使い、おすすめの下からは機能一覧へ移動できる。[トップの表示](../frontend/src/components/home-content.tsx)
+- 公開用の静的HTMLに5つの通常リンクが出力されることと、トップのH1・Metadata・robots.txt・サイトマップが変更前と一致することを確認した。ローカルのPC幅・スマホ幅でリンクの動作と配置を確認済み。公開適用と検索流入の比較は未実施。

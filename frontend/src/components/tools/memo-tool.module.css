@@ -6,8 +6,13 @@
 .loading { font-size: 13px; margin: 7px 0; }
 .error { border: 1px solid #e1bdba; border-left: 3px solid #a7463f; background: #fff7f5; border-radius: 4px; padding: 10px 12px; margin: 10px 0; font-size: 12px; color: #7b302c; overflow-wrap: anywhere; }
 .error p { margin: 5px 0; }
+.workspaceFrame { --memo-fit-height: calc(100dvh - var(--header-height) - 16px); }
+.workspaceToolbar { display: flex; justify-content: flex-end; padding-bottom: 8px; }
+.workspaceToolbar button { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 6px 10px; }
 .workspace { display: grid; grid-template-columns: minmax(220px, 3fr) minmax(0, 7fr); border: 1px solid #c6d5e4; border-radius: 5px; overflow: hidden; background: #fff; }
-.listPane { padding: 15px; border-right: 1px solid #cad9e8; background: #f8fafd; min-width: 0; }
+.listPane { display: flex; flex-direction: column; padding: 15px; border-right: 1px solid #cad9e8; background: #f8fafd; min-width: 0; height: 760px; }
+.listHeader, .newMemo { flex-shrink: 0; }
+.listScroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: thin; }
 .listHeader { display: flex; gap: 10px; align-items: center; margin: 0 0 10px; }
 .listHeader h2, .editorHeading h2 { color: #163c67; font-size: 16px; margin: 0; }
 .newMemo { width: 100%; font-size: 12px; padding: 7px 12px; }
@@ -31,7 +36,6 @@
 .groupOrderActions button { border: 1px solid #bbcadb; border-radius: 3px; font-size: 11px; padding: 3px 7px; color: #355a85; background: #fff; }
 .groupOrderActions button:hover:not(:disabled) { background: #edf5ff; }
 .resultCount { color: #66788e; font-size: 11px; margin: 8px 0; }
-.tree { max-height: 650px; overflow-y: auto; scrollbar-width: thin; }
 .treeGroup { margin-bottom: 12px; }
 .treeHeading { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; padding: 3px 0; }
 .treeTitle { display: flex; align-items: center; gap: 6px; margin: 0; min-width: 0; flex: 1; overflow-wrap: anywhere; font-size: 12px; font-weight: 700; color: #365473; }
@@ -42,11 +46,19 @@
 .memoRow { display: flex; align-items: center; gap: 4px; margin: 3px 0; min-width: 0; }
 .memoTitle { min-width: 0; flex: 1; display: block; text-align: left; border: 1px solid transparent; border-radius: 3px; padding: 7px 6px; background: transparent; color: #233e5c; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
 .memoTitle > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.memoTitle:hover:not(:disabled) { background: #edf4fd; }
 .memoTitle.selectedMemo { border-color: #adc8e7; background: #e6f0fd; color: #174e8c; font-weight: 700; }
+.memoTitle:focus-visible { outline-offset: -2px; }
 .memoOrderActions { display: flex; flex-shrink: 0; gap: 2px; }
 .memoOrderActions button { min-width: 25px; min-height: 29px; border: 1px solid #ccd9e7; background: #fff; color: #527294; font-size: 12px; padding: 2px 4px; }
 .memoOrderActions button:disabled { opacity: .3; }
+@media (hover: hover) and (pointer: fine) {
+  .memoRow:hover .memoTitle:not(.selectedMemo, :disabled) { background: #edf4fd; }
+  .memoRow:where(:not(:hover, :focus-within)) .memoOrderActions { opacity: 0; pointer-events: none; }
+}
+@media (hover: none), (any-pointer: coarse) {
+  .memoOrderActions button { min-width: 44px; min-height: 44px; }
+  .memoRow .memoOrderActions { opacity: 1; pointer-events: auto; }
+}
 .emptyList { padding: 4px 6px; margin: 3px 0; font-size: 11px; color: #7b8b9b; }
 .editorPane { min-width: 0; padding: 20px; }
 .editorHeading { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin: 0 0 15px; }
@@ -55,7 +67,7 @@
 .savedBadge { color: #3e6b58; background: #f0f8f3; border-color: #c4ddcd; }
 .metaFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
 .field { min-width: 0; margin-bottom: 12px; }
-.field textarea { resize: vertical; min-height: 430px; line-height: 1.9; }
+.field textarea { resize: vertical; min-height: 500px; line-height: 1.9; overscroll-behavior-y: contain; }
 .field select { max-width: none; }
 .characterCount { display: block; text-align: right; font-size: 10px; color: #718399; margin-top: 3px; }
 .editorActions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
@@ -78,4 +90,20 @@
 .settingsDialog form > .deleteButton { margin-top: 20px; }
 .settingsDialog .colorLabel { margin-block: 14px; }
 @media (max-width: 1000px) { .metaFields { grid-template-columns: 1fr; gap: 0; } .listPane { padding: 12px; } .editorPane { padding: 16px; } }
-@media (max-width: 700px) { .workspace { grid-template-columns: 1fr; } .listPane { border-right: 0; border-bottom: 1px solid #cad9e8; padding: 14px; } .editorPane { padding: 18px 14px; } .tree { max-height: 320px; } .emptyEditor { min-height: 200px; } .field textarea { min-height: 280px; } .storageNote { padding: 5px 0 9px; gap: 3px; } }
+@media (max-width: 700px) { .workspace { grid-template-columns: 1fr; } .listPane { border-right: 0; border-bottom: 1px solid #cad9e8; padding: 14px; height: 300px; } .editorPane { padding: 18px 14px; } .emptyEditor { min-height: 200px; } .field textarea { min-height: 320px; } .storageNote { padding: 5px 0 9px; gap: 3px; } }
+
+.fitted .editorPane { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; }
+.fitted .editorPane > :not(.bodyField) { flex-shrink: 0; }
+.fitted .bodyField { display: flex; flex-direction: column; min-height: 120px; }
+.fitted .bodyField > :not(textarea) { flex-shrink: 0; }
+.fitted .bodyField textarea { height: 500px; min-height: 0; resize: none; }
+@media (min-width: 701px) {
+  .fitted { display: flex; flex-direction: column; max-height: min(var(--memo-normal-height, 100dvh), max(290px, var(--memo-fit-height))); }
+  .fitted .workspaceToolbar { flex-shrink: 0; }
+  .fitted .workspace { min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .fitted .listPane { max-height: 100%; }
+}
+@media (max-width: 700px) {
+  .fitted .editorPane { max-height: max(290px, var(--memo-fit-height)); }
+  .fitted .bodyField textarea { height: 320px; }
+}

@@ -4,12 +4,12 @@
 | --- | --- |
 | 作成日 | 2026-11-02 |
 | 対象 | `daitai-web-kaiketsu-man` / `dev` |
-| 状態 | 2026-11-03：CloudFront標準ドメインでβ公開する方針を決定。CDKでβ配信基盤を実装。AWS公開は未実施 |
+| 状態 | 2026-11-10：CDKでβ配信基盤を初回適用。公開の進捗は[残課題](残課題.md)を参照 |
 | 関連資料 | [現行構成](frontend/アーキテクチャ設計書.md) / [フォルダ運用](フォルダ構成と運用ルール.md) / [URL・SEO](公開URLとSEO方針.md) |
 
 ## β公開で採用する範囲（2026-11-03）
 
-まずはS3・CloudFrontとCloudFront標準ドメインのHTTPSでβ公開を進めます。CloudFront Functionで公開パスを静的HTMLのS3キーへ変換します。独自ドメインは未取得であり、β用にRoute 53や独自ドメイン用ACM証明書を追加しません。CloudFront標準ドメインに独自用証明書を用意する必要はありません。AWSへのデプロイは未実施です。
+まずはS3・CloudFrontとCloudFront標準ドメインのHTTPSでβ公開を進めます。CloudFront Functionで公開パスを静的HTMLのS3キーへ変換します。独自ドメインは未取得であり、β用にRoute 53や独自ドメイン用ACM証明書を追加しません。CloudFront標準ドメインに独自用証明書を用意する必要はありません。
 
 利用状況を見ながら将来の独自ドメイン取得を検討します。判断材料と移行の完了条件は[公開に向けた残課題](残課題.md)を正本とします。
 
@@ -19,7 +19,7 @@
 
 目標フロントはTypeScript・React・Next.jsの`output: 'export'`です。静的出力をS3・CloudFrontで配信し、本番の常駐Next.jsサーバーは不要とする方針です。公開トップはNext.jsで実装し、旧9機能の操作は未移行。将来バックエンドの言語はPython、βにAPIは不要、Lambdaは候補です。[選定理由](decisions/技術選定一覧.md)と[実在配置](ファイル配置マップ.md)を参照してください。
 
-AWSリソースはAWS CDK v2をPythonで記述して管理する方針を採用しました。[採用理由と未決定事項](decisions/0008-AWSリソースのIaC管理.md)を参照してください。β配信基盤のコードは [infrastructure/](../infrastructure/) に配置しています。CI/CDにはGitHub Actionsを使います。配信スタックのAWS適用は未実施です。
+AWSリソースはAWS CDK v2をPythonで記述して管理する方針を採用しました。[採用理由と未決定事項](decisions/0008-AWSリソースのIaC管理.md)を参照してください。β配信基盤のコードは [infrastructure/](../infrastructure/) に配置しています。CI/CDにはGitHub Actionsを使います。配信スタックはGitHub ActionsからAWSに適用しました。
 
 ## 1. 現行と提案の区別
 

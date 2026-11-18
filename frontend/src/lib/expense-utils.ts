@@ -60,18 +60,16 @@ export function categoryExpenses(records: ExpenseRecord[]): { category: string; 
 }
 export function formatYen(amount: number): string { return `${amount.toLocaleString('ja-JP')}円`; }
 
-export function recentExpenseNotes(records: readonly ExpenseRecord[], category: string): string[] {
+export function recentExpenseNotes(records: readonly ExpenseRecord[]): string[] {
   const sorted = [...records].sort((a, b) =>
-    Number(b.category === category) - Number(a.category === category) ||
     b.date.localeCompare(a.date) ||
     Date.parse(b.updatedAt) - Date.parse(a.updatedAt)
   );
   const notes = new Set<string>();
   for (const record of sorted) {
     const note = record.note.trim();
-    if (!note || /[\r\n]/.test(note)) continue;
+    if (!note) continue;
     notes.add(note);
-    if (notes.size === 12) break;
   }
   return [...notes];
 }

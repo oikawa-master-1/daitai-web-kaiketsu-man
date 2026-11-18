@@ -1,38 +1,16 @@
-export type IconName = "search" | "menu" | "close" | "chevrons-left" | "chevrons-right" | "arrow-right" | "briefcase" | "home" | "grid" | "check" | "info" | "memo" | "calendar" | "expense" | "text" | "json" | "book" | "code" | "roulette" | "ascii-art" | "password" | "file-diff" | "base64" | "uuid" | "jwt" | "sql" | "yaml" | "lunch-court" | "work-quest";
-export type CategoryId = "all" | "daily" | "text" | "development" | "learning" | "random" | "image";
-export type Tool = { slug: string; name: string; description: string; category: Exclude<CategoryId, "all">; icon: IconName; keywords: string[]; intro: string; tips: string[]; status: "available" | "coming-soon"; };
+export type IconName = "search" | "menu" | "close" | "chevrons-left" | "chevrons-right" | "expand" | "shrink" | "arrow-right" | "briefcase" | "home" | "grid" | "check" | "info" | "memo" | "calendar" | "expense" | "text" | "json" | "book" | "code" | "roulette" | "ascii-art" | "password" | "file-diff" | "base64" | "uuid" | "jwt" | "sql" | "yaml" | "lunch-court" | "work-quest";
+export type CategoryId = (typeof CATEGORIES)[number]["id"];
+export type Tool = { slug: string; name: string; description: string; category: CategoryId; directoryOrder: number; icon: IconName; keywords: string[]; intro: string; tips: string[]; status: "available" | "coming-soon"; };
 export type Article = { slug: string; title: string; description: string; toolSlugs: [string, ...string[]]; sections: { heading: string; paragraphs: string[]; bullets?: string[] }[]; };
 
-export const CATEGORIES: {id: CategoryId; label: string}[] = [
-  {
-    "id": "all",
-    "label": "すべて"
-  },
-  {
-    "id": "daily",
-    "label": "仕事・日常"
-  },
-  {
-    "id": "text",
-    "label": "テキスト・データ"
-  },
-  {
-    "id": "development",
-    "label": "開発"
-  },
-  {
-    "id": "learning",
-    "label": "学習"
-  },
-  {
-    "id": "random",
-    "label": "抽選・ランダム"
-  },
-  {
-    "id": "image",
-    "label": "画像"
-  }
-];
+export const CATEGORIES = [
+  { id: "daily", label: "生活・タスク管理" },
+  { id: "development", label: "開発・プログラミング" },
+  { id: "conversion", label: "変換・生成" },
+  { id: "learning", label: "学習・勉強" },
+  { id: "random", label: "遊び・ランダム" },
+  { id: "image", label: "画像・クリエイティブ" },
+] as const;
 
 export const TOOLS: Tool[] = [
   {
@@ -40,6 +18,7 @@ export const TOOLS: Tool[] = [
     "name": "メモ",
     "description": "思いついたことを、すぐ書き留める",
     "category": "daily",
+    "directoryOrder": 1,
     "icon": "memo",
     "keywords": [
       "メモ",
@@ -60,6 +39,7 @@ export const TOOLS: Tool[] = [
     "name": "カレンダー",
     "description": "予定と作業時間をまとめて管理",
     "category": "daily",
+    "directoryOrder": 2,
     "icon": "calendar",
     "keywords": [
       "カレンダー",
@@ -82,6 +62,7 @@ export const TOOLS: Tool[] = [
     "name": "支出管理",
     "description": "日々の支出をシンプルに記録",
     "category": "daily",
+    "directoryOrder": 3,
     "icon": "expense",
     "keywords": [
       "支出",
@@ -103,7 +84,8 @@ export const TOOLS: Tool[] = [
     "slug": "text-format",
     "name": "テキスト整形",
     "description": "文章の整形や文字数の確認に",
-    "category": "text",
+    "category": "conversion",
+    "directoryOrder": 1,
     "icon": "text",
     "keywords": [
       "テキスト",
@@ -127,6 +109,7 @@ export const TOOLS: Tool[] = [
     "name": "JSON整形",
     "description": "JSONを読みやすく整える",
     "category": "development",
+    "directoryOrder": 1,
     "icon": "json",
     "keywords": [
       "JSON",
@@ -149,6 +132,7 @@ export const TOOLS: Tool[] = [
     "name": "学習ノート",
     "description": "問題をまとめて、くり返し学ぶ",
     "category": "learning",
+    "directoryOrder": 1,
     "icon": "book",
     "keywords": [
       "学習",
@@ -161,9 +145,9 @@ export const TOOLS: Tool[] = [
     ],
     "intro": "覚えたいことを問題にして、カテゴリごとに回答できます。複数正解にも対応し、回答確定後に全選択肢と問題の解説を確認できます。",
     "tips": [
-      "「新しい問題」を押し、カテゴリ、問題文、選択肢を入力します。",
+      "カテゴリを選び、「問題を管理」の「問題を追加」から問題文と選択肢を入力します。",
       "正解にチェックを入れ、必要に応じて解説を書いて「問題を保存」を押します。",
-      "「カテゴリから回答する」でカテゴリを選び、「回答を確定」を押すと判定と解説を確認できます。"
+      "カテゴリを選び、「問題を解く」から演習を始めます。「回答を確定」で判定と解説を確認できます。"
     ],
     "status": "available"
   },
@@ -172,6 +156,7 @@ export const TOOLS: Tool[] = [
     "name": "ルーレット",
     "description": "入力した候補から1件をランダムに選ぶ",
     "category": "random",
+    "directoryOrder": 1,
     "icon": "roulette",
     "keywords": ["ルーレット", "抽選", "ランダム"],
     "intro": "ランチの候補や作業の順番を決めるときに使えます。入力と結果はこの画面の中だけで扱います。",
@@ -187,6 +172,7 @@ export const TOOLS: Tool[] = [
     "name": "アスキーアート(AA)作成",
     "description": "画像の濃淡を文字に置き換えてアスキーアートを作る",
     "category": "image",
+    "directoryOrder": 1,
     "icon": "ascii-art",
     "keywords": ["AA", "アスキーアート", "画像", "文字絵"],
     "intro": "画像の輪郭や濃淡を、等幅の文字で描きます。選んだ画像はブラウザ内で変換します。",
@@ -202,7 +188,8 @@ export const TOOLS: Tool[] = [
     "slug": "password-generator",
     "name": "パスワード生成",
     "description": "文字数・文字種・記号を選んでパスワードを生成",
-    "category": "development",
+    "category": "conversion",
+    "directoryOrder": 4,
     "icon": "password",
     "keywords": ["パスワード", "生成", "ランダム"],
     "intro": "文字数と使う文字の種類を指定して、ブラウザ内でパスワードを作れます。",
@@ -218,6 +205,7 @@ export const TOOLS: Tool[] = [
     "name": "ファイルDiff",
     "description": "文章・コードを貼り付けるかファイルを読み込んで、追加・削除・変更箇所を比較",
     "category": "development",
+    "directoryOrder": 4,
     "icon": "file-diff",
     "keywords": ["差分比較", "テキスト比較", "コード比較", "Diff"],
     "intro": "文章、ソースコード、設定ファイルなどを左右に並べて比較します。入力と結果はブラウザ内だけで扱います。",
@@ -232,7 +220,8 @@ export const TOOLS: Tool[] = [
     "slug": "base64",
     "name": "Base64変換",
     "description": "UTF-8のテキストをBase64へ変換し、Base64からテキストに戻す",
-    "category": "development",
+    "category": "conversion",
+    "directoryOrder": 2,
     "icon": "base64",
     "keywords": ["Base64", "Base64URL", "エンコード", "デコード"],
     "intro": "日本語を含むテキストをBase64に変換したり、元に戻したりできます。",
@@ -246,7 +235,8 @@ export const TOOLS: Tool[] = [
     "slug": "uuid-generator",
     "name": "UUID生成",
     "description": "UUID v4を1〜100件まとめて生成",
-    "category": "development",
+    "category": "conversion",
+    "directoryOrder": 3,
     "icon": "uuid",
     "keywords": ["UUID", "GUID", "ランダム", "識別子"],
     "intro": "テストデータなどに使うUUID v4をブラウザ内で生成します。",
@@ -261,6 +251,7 @@ export const TOOLS: Tool[] = [
     "name": "JWTデコード",
     "description": "JWTのヘッダーとペイロードをJSONで読み取る",
     "category": "development",
+    "directoryOrder": 5,
     "icon": "jwt",
     "keywords": ["JWT", "JWS", "Base64URL", "認証"],
     "intro": "JWTのヘッダーとペイロードを確認できます。署名やトークンの有効性の検証は行いません。",
@@ -275,6 +266,7 @@ export const TOOLS: Tool[] = [
     "name": "SQL整形",
     "description": "SQLを方言に合わせて改行・インデントで読みやすく整形",
     "category": "development",
+    "directoryOrder": 2,
     "icon": "sql",
     "keywords": ["SQL", "整形", "PostgreSQL", "MySQL"],
     "intro": "SQLをブラウザ内で整形して読みやすくします。",
@@ -289,6 +281,7 @@ export const TOOLS: Tool[] = [
     "name": "YAML整形・検証",
     "description": "YAMLの構文を確認し、インデントなどの書式を整える",
     "category": "development",
+    "directoryOrder": 3,
     "icon": "yaml",
     "keywords": ["YAML", "整形", "検証", "インデント"],
     "intro": "設定ファイルなどのYAMLを整形し、構文上の問題を確認できます。",
@@ -303,6 +296,7 @@ export const TOOLS: Tool[] = [
     "name": "昼メシ裁判",
     "description": "昼ごはんの候補と推しポイントを並べて、ダイブマン裁判長に決めてもらう",
     "category": "random",
+    "directoryOrder": 2,
     "icon": "lunch-court",
     "keywords": ["昼メシ", "ランチ", "抽選", "ダイブマン"],
     "intro": "昼ごはんが決まらないとき、候補を並べてダイブマン裁判長に判決を出してもらえます。",
@@ -317,13 +311,14 @@ export const TOOLS: Tool[] = [
     "name": "今日の作業クエスト",
     "description": "今日の作業をRPG風の依頼書にして、終わった作業にチェックを付ける",
     "category": "daily",
+    "directoryOrder": 4,
     "icon": "work-quest",
     "keywords": ["クエスト", "タスク", "ToDo", "作業"],
-    "intro": "今日やりたいことを最大3つ、RPG風の依頼書にまとめます。",
+    "intro": "今日の作業を最大20件、RPG風の依頼書にまとめて進捗を確認できます。",
     "tips": [
-      "今日取り組む作業を1〜3件入力して、依頼書を作ります。",
-      "終わった作業にチェックを付けます。すべて完了すると依頼書に「クリア」が付きます。",
-      "入力と進捗はこの画面を開いている間だけ保持します。"
+      "今日取り組む作業を入力し、「依頼書を作る」を押します。",
+      "完了した作業にチェックを付けます。依頼書を作った後も作業の追加・編集・削除ができます。",
+      "依頼書と進捗はブラウザ内に自動保存します。"
     ],
     "status": "available"
   }
@@ -461,7 +456,7 @@ export const ARTICLES: Article[] = [
         "heading": "判定は登録した支出の目安です",
         "paragraphs": [
           "この表示は実際の銀行残高を示すものではありません。支出の記録漏れや、月初のまとめ買い・大きな支払いでも結果が変わります。自分の記録を振り返るための目安として使ってください。",
-          "月予算はこの端末・ブラウザ内に保存され、支出管理のJSONバックアップにも含まれます。予算を解除しても収支記録は残ります。支出カードを見せたくないときは、トップ下部の表示設定で非表示にできます。"
+          "月予算はこの端末・ブラウザ内に保存され、支出管理のJSONバックアップにも含まれます。予算を解除しても収支記録は残ります。"
         ]
       }
     ]

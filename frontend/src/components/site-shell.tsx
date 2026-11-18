@@ -4,12 +4,23 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { CATEGORIES, TOOLS } from '@/lib/site-data';
+import { TOOLS } from '@/lib/site-data';
 import { SITE_NAME } from '@/lib/site-config';
+import { completeSidebarToolOrder, restoreSidebarToolOrder } from '@/lib/sidebar-tool-order';
 import { Icon } from '@/components/icons';
 import { ContentNavigation } from '@/components/content-navigation';
 
 const SIDEBAR_STORAGE_KEY = 'web-kaiketsu.sidebar-open';
+const TOOL_ORDER_STORAGE_KEY = 'web-kaiketsu.sidebar-tool-order';
+const DEFAULT_TOOL_ORDER = completeSidebarToolOrder(
+  [
+    'memo', 'calendar', 'expense', 'work-quest', 'text-format', 'json-format',
+    'password-generator', 'file-diff', 'base64', 'uuid-generator', 'jwt-decode',
+    'sql-format', 'yaml-format', 'study-vault', 'roulette', 'lunch-court', 'ascii-art',
+  ],
+  TOOLS.map((tool) => tool.slug),
+);
+const TOOLS_BY_SLUG = new Map(TOOLS.map((tool) => [tool.slug, tool] as const));
 const MASCOT_POSES = [
   '01-default', '02-laptop', '03-thumbs-up', '04-repair', '05-checklist',
   '06-coding', '07-swimming', '08-diving', '09-thinking', '10-idea',
@@ -22,11 +33,19 @@ export function SiteShell({ children }: { children: ReactNode }) {
   const [isMobile, setIsMobile] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mascotIndex, setMascotIndex] = useState(0);
+  const [toolOrder, setToolOrder] = useState(DEFAULT_TOOL_ORDER);
+  const [reordering, setReordering] = useState(false);
+  const [draggedTool, setDraggedTool] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
+  const [orderMessage, setOrderMessage] = useState('');
   const sidebarRef = useRef<HTMLElement>(null);
   const mobileButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     try { setExpanded(window.localStorage.getItem(SIDEBAR_STORAGE_KEY) !== 'false'); } catch { /* 初期値の展開状態で利用できます。 */ }
+    try {
+      setToolOrder(restoreSidebarToolOrder(window.localStorage.getItem(TOOL_ORDER_STORAGE_KEY), DEFAULT_TOOL_ORDER));
+    } catch { /* 初期順で利用できます。 */ }
     const media = window.matchMedia('(max-width: 767px)');
     const sync = () => { setIsMobile(media.matches); if (!media.matches) setMobileOpen(false); };
     sync();
@@ -34,7 +53,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
     return () => media.removeEventListener('change', sync);
   }, []);
 
-  useEffect(() => { setMobileOpen(false); }, [pathname]);
+  useEffect(() => { setMobileOpen(false); setReordering(false); }, [pathname]);
 
   useEffect(() => {
     if (!isMobile || !mobileOpen) return;
@@ -79,6 +98,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
   const toggleDesktop = () => {
     const next = !expanded;
     setExpanded(next);
+    setReordering(false);
     try { window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next)); } catch { /* 保存失敗時も開閉状態は画面に反映します。 */ }
   };
   const onNavigate = () => setMobileOpen(false);
@@ -88,6 +108,35 @@ export function SiteShell({ children }: { children: ReactNode }) {
   };
   const isCurrent = (href: string) => pathname.replace(/\/$/, '') === href.replace(/\/$/, '');
   const drawerOpen = isMobile && mobileOpen;
+  const editingOrder = reordering && (isMobile || expanded);
+
+  const clearDrag = () => {
+    setDraggedTool(null);
+    setDropTarget(null);
+  };
+  const moveTool = (from: number, to: number) => {
+    if (from < 0 || to < 0 || to >= toolOrder.length || from === to) return;
+    const next = [...toolOrder];
+    const [slug] = next.splice(from, 1);
+    next.splice(to, 0, slug);
+    setToolOrder(next);
+    const message = `${TOOLS_BY_SLUG.get(slug)?.name}を${to + 1}番目に移動しました。`;
+    try {
+      window.localStorage.setItem(TOOL_ORDER_STORAGE_KEY, JSON.stringify(next));
+      setOrderMessage(message);
+    } catch {
+      setOrderMessage(`${message}このブラウザには保存できませんでした。`);
+    }
+  };
+  const resetToolOrder = () => {
+    setToolOrder(DEFAULT_TOOL_ORDER);
+    try {
+      window.localStorage.removeItem(TOOL_ORDER_STORAGE_KEY);
+      setOrderMessage('初期順に戻しました。');
+    } catch {
+      setOrderMessage('初期順に戻しましたが、ブラウザの保存設定を更新できませんでした。');
+    }
+  };
 
   return (
     <>
@@ -117,19 +166,70 @@ export function SiteShell({ children }: { children: ReactNode }) {
             <Icon name="grid" size={24} /><span className="sidebar-link-label">すべてのツールを見る</span>
           </Link>
           <nav id="sidebar-navigation" className="sidebar-navigation" aria-label="ツール一覧">
-            <Link className={`sidebar-link sidebar-home ${isCurrent('/') ? 'is-current' : ''}`} href="/" aria-current={isCurrent('/') ? 'page' : undefined} title="ホーム" onClick={onNavigate}><Icon name="home" size={25} /><span className="sidebar-link-label">ホーム</span></Link>
-            {CATEGORIES.filter((category) => category.id !== 'all').map((category) => {
-              const tools = TOOLS.filter((tool) => tool.category === category.id);
-              if (!tools.length) return null;
-              return <div className="sidebar-group" key={category.id}>
-                <p className="sidebar-group-title">{category.label}</p>
-                <ul>{tools.map((tool) => {
-                  const href = `/tools/${tool.slug}/`;
-                  const current = isCurrent(href);
-                  return <li key={tool.slug}><Link className={`sidebar-link ${current ? 'is-current' : ''}`} href={href} aria-current={current ? 'page' : undefined} title={`${tool.name}${tool.status === 'coming-soon' ? '（準備中）' : ''}`} onClick={onNavigate}><Icon name={tool.icon} size={25} /><span className="sidebar-link-label">{tool.name}</span></Link></li>;
-                })}</ul>
-              </div>;
-            })}
+            <div className="sidebar-list-heading">
+              <Link className={`sidebar-link sidebar-home ${isCurrent('/') ? 'is-current' : ''}`} href="/" aria-current={isCurrent('/') ? 'page' : undefined} title="ホーム" onClick={onNavigate}><Icon name="home" size={25} /><span className="sidebar-link-label">ホーム</span></Link>
+              <button
+                type="button"
+                className="sidebar-order-button"
+                aria-expanded={editingOrder}
+                aria-controls="sidebar-order-controls"
+                onClick={() => { clearDrag(); setOrderMessage(''); setReordering(!editingOrder); }}
+              >{editingOrder ? '完了' : '並び替え'}</button>
+            </div>
+            <div id="sidebar-order-controls" className="sidebar-order-controls" hidden={!editingOrder}>
+              <p>ドラッグまたは↑↓で順番を変更できます。</p>
+              <button type="button" className="sidebar-order-button" onClick={resetToolOrder}>初期順に戻す</button>
+            </div>
+            <p className="sr-only" role="status">{editingOrder && orderMessage}</p>
+            <ul className="sidebar-tools" role="list" aria-label="機能">
+              {toolOrder.map((slug, index) => {
+                const tool = TOOLS_BY_SLUG.get(slug)!;
+                const href = `/tools/${slug}/`;
+                const current = isCurrent(href);
+                const label = `${tool.name}${tool.status === 'coming-soon' ? '（準備中）' : ''}`;
+                if (!editingOrder) {
+                  return <li key={slug}><Link className={`sidebar-link ${current ? 'is-current' : ''}`} href={href} aria-current={current ? 'page' : undefined} title={label} aria-label={label} onClick={onNavigate}><Icon name={tool.icon} size={25} /><span className="sidebar-link-label">{tool.name}</span></Link></li>;
+                }
+                return (
+                  <li
+                    key={slug}
+                    className="sidebar-sort-row"
+                    data-dragging={draggedTool === slug || undefined}
+                    data-drop-edge={draggedTool && dropTarget === slug ? (toolOrder.indexOf(draggedTool) < index ? 'after' : 'before') : undefined}
+                    onDragOver={(event) => {
+                      if (!draggedTool || draggedTool === slug) return;
+                      event.preventDefault();
+                      event.dataTransfer.dropEffect = 'move';
+                      setDropTarget(slug);
+                    }}
+                    onDragLeave={(event) => {
+                      if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
+                      setDropTarget((target) => target === slug ? null : target);
+                    }}
+                    onDrop={(event) => {
+                      if (!draggedTool) return;
+                      event.preventDefault();
+                      moveTool(toolOrder.indexOf(draggedTool), index);
+                      clearDrag();
+                    }}
+                  >
+                    <div
+                      className="sidebar-sort-tool"
+                      draggable
+                      title={label}
+                      onDragStart={(event) => {
+                        event.dataTransfer.effectAllowed = 'move';
+                        event.dataTransfer.setData('text/plain', slug);
+                        setDraggedTool(slug);
+                      }}
+                      onDragEnd={clearDrag}
+                    ><Icon name={tool.icon} size={25} /><span>{label}</span></div>
+                    <button type="button" className="sidebar-order-button" aria-label={`${tool.name}を上へ`} aria-disabled={index === 0} onClick={() => moveTool(index, index - 1)}>↑</button>
+                    <button type="button" className="sidebar-order-button" aria-label={`${tool.name}を下へ`} aria-disabled={index === toolOrder.length - 1} onClick={() => moveTool(index, index + 1)}>↓</button>
+                  </li>
+                );
+              })}
+            </ul>
           </nav>
         </aside>
 
