@@ -53,6 +53,7 @@ jobs:
       - name: Build for the public origin
         env:
           NEXT_PUBLIC_SITE_URL: ${{ steps.target.outputs.url }}
+          NEXT_PUBLIC_GA_MEASUREMENT_ID: G-L0BGP0NKP3
         run: |
           env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u AWS_SESSION_TOKEN \
             -u ACTIONS_ID_TOKEN_REQUEST_TOKEN -u ACTIONS_ID_TOKEN_REQUEST_URL \
