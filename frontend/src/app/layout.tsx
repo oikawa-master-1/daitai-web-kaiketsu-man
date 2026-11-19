@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { SiteShell } from "@/components/site-shell";
+import { SiteAnalytics } from "@/components/site-analytics";
 import { SITE_NAME, SITE_DESCRIPTION, SITE_URL } from "@/lib/site-config";
 import "./globals.css";
 
@@ -17,5 +18,5 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#153653" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="ja"><body><SiteShell>{children}</SiteShell></body></html>;
+  return <html lang="ja"><body><SiteShell>{children}</SiteShell><SiteAnalytics /></body></html>;
 }

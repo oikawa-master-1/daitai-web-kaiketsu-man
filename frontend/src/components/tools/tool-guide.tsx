@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import Link from 'next/link';
 import { Icon } from '@/components/icons';
 import type { ToolGuideContent } from '@/lib/tool-guide-content';
 import styles from './tool-guide.module.css';
@@ -73,6 +74,7 @@ export function ToolGuide({ idPrefix, featureHeading, content, children }: Props
           <Icon name="info" size={17} />
           <p>{privacy.note}</p>
         </div>}
+        <p>ツールの入力内容とアクセス解析の通信は別に扱います。<Link href="/privacy/#analytics">アクセス解析について</Link></p>
       </section>
 
       {children}
