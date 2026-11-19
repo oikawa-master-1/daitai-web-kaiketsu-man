@@ -68,6 +68,8 @@ NEXT_PUBLIC_GA_MEASUREMENT_ID=G-L0BGP0NKP3
 
 ## 変更ファイル一覧
 
+2026-11-19の実タグ検証で初回の自動ページビュー重複を検出したため、configに加えて、Googleタグ初期化前のグローバルsetでも`send_page_view`をfalseにする修正を追加した。修正後の成果物と実Googleタグでは、トップ・メモ・カレンダー各1件（計3件）、タグ1回、GoogleのHTTP 204応答を確認。Google管理画面の対象ストリームは拡張計測OFFに設定済み。GA4レポートへの反映は別途確認する。
+
 - `.github/workflows/beta-site.yml`
 - `frontend/src/app/layout.tsx`
 - `frontend/src/app/privacy/page.tsx`
