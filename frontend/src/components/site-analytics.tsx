@@ -26,8 +26,10 @@ export function SiteAnalytics() {
     target.gtag ??= function () { target.dataLayer!.push(arguments); };
     const referrer = previousPage.current ?? analyticsReferrer(document.referrer);
     if (!initialized.current) {
-      target.gtag('js', new Date());
+      // Apply before Google tag initialization, including destination-side auto config.
+      target.gtag('set', 'send_page_view', false);
       target.gtag('set', { ...page, page_referrer: referrer });
+      target.gtag('js', new Date());
       target.gtag('config', measurementId, {
         send_page_view: false,
         allow_google_signals: false,
