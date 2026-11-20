@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: { default: `${SITE_NAME}｜日々の作業を楽にする便利ツール`, template: `%s | Web解決マン` },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
+  verification: { google: "WtflRcvhjEBnbzzvTtyqb_6H94l9aqTtDQ2GAsu5f_o" },
   robots: { index: Boolean(SITE_URL), follow: true },
   icons: { icon: "/favicon.svg" },
   openGraph: { title: SITE_NAME, description: SITE_DESCRIPTION, siteName: SITE_NAME, locale: "ja_JP", type: "website", ...(SITE_URL ? { url: SITE_URL } : {}) },
