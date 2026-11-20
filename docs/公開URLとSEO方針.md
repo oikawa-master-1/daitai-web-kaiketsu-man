@@ -125,3 +125,9 @@ SEO（Search Engine Optimization）は、検索エンジンがページを見つ
 
 - キャッチコピーと記録カードの間に、メモ・カレンダー・昼メシ裁判・SQL整形への固定リンクを追加した。既存のサイドバーは全ツールの入口として使い、おすすめの下からは機能一覧へ移動できる。[トップの表示](../frontend/src/components/home-content.tsx)
 - 公開用の静的HTMLに5つの通常リンクが出力されることと、トップのH1・Metadata・robots.txt・サイトマップが変更前と一致することを確認した。ローカルのPC幅・スマホ幅でリンクの動作と配置を確認済み。公開適用と検索流入の比較は未実施。
+
+## Search Consoleの所有権確認（2026-11-20）
+
+CloudFront標準URLはURLプレフィックスで登録し、HTMLタグ方式を使用する。確認タグは`frontend/src/app/layout.tsx`のMetadata `verification.google`で出力する。計測タグとは別の設定で、確認後も所有権を維持するため削除しない。
+
+公開トップのheadに`google-site-verification`が出力された後、Search Consoleで「確認」を実行する。その後`sitemap.xml`を送信し、URL検査でインデックス登録状況を確認する。タグの公開だけでは所有権確認やインデックス登録が完了したとは扱わない。
