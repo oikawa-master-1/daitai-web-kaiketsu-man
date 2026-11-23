@@ -7,6 +7,7 @@ const pageTitles = new Map<string, string>([
   ['/technical-notes/', '技術ノート'], ['/notices/', 'お知らせ'],
   ['/privacy/', 'プライバシーポリシー'], ['/terms/', 'ご利用にあたって'],
   ['/contact/', 'お問い合わせ'],
+  ['/self-research/', '自己研究'], ['/self-research/career/', '職務経歴管理'],
   ...TOOLS.map(tool => [`/tools/${tool.slug}/`, tool.name] as [string, string]),
   ...ARTICLES.map(article => [`/articles/${article.slug}/`, article.title] as [string, string]),
 ]);
