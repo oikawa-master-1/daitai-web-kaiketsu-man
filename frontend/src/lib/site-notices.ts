@@ -6,6 +6,7 @@ export type SiteNotice = {
 
 // 日付の降順。同日の項目はこの配列の登録順で表示する。
 export const SITE_NOTICES: readonly SiteNotice[] = [
+  { date: '2026-11-23', title: '自己研究に職務経歴管理を追加しました。勤務先・案件・使用技術をまとめて整理できます', href: '/self-research/career/' },
   { date: '2026-11-05', title: 'トップページでメモ・予定・支出をまとめて確認できるようになりました', href: '/' },
   { date: '2026-11-05', title: 'メモの自動保存に対応しました。メモ画面を開いている間、編集中の変更を10分ごとに自動保存します', href: '/tools/memo/#tool-guide-title' },
   { date: '2026-11-05', title: 'メモをグループごとに整理しやすくなりました', href: '/tools/memo/' },
