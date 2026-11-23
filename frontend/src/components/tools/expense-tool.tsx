@@ -146,25 +146,29 @@ function ExpenseNote({ id, note, options, onChange, compact }: {
           onClick={() => { setSuggesting(true); setActive(-1); }}
           onChange={(event) => updateNote(event.target.value)} placeholder="入力・過去のメモから選択" />
       )}
-      {showSuggestions && (
-        <ul id={listId} className={styles.noteSuggestions} role="listbox" aria-label="過去のメモ">
-          {candidates.map((candidate, index) => (
-            <li key={candidate} id={`${listId}-${index}`} role="option" aria-selected={active === index}
-              onPointerDown={event => event.preventDefault()}
-              onClick={() => {
-                onChange(candidate);
-                setSuggesting(false);
-                setActive(-1);
-              }}>{candidate}</li>
-          ))}
-        </ul>
-      )}
       <span className={styles.noteMeasureFrame} aria-hidden="true">
         <span ref={measure} className={styles.noteMeasure}>{note}</span>
       </span>
-      {expanded && (
-        <div className={styles.noteExpansion}>
-          <textarea aria-label="長いメモを編集" role="combobox" aria-autocomplete="list" aria-expanded={showSuggestions} aria-controls={listId} aria-activedescendant={showSuggestions && active >= 0 ? `${listId}-${active}` : undefined} value={note} maxLength={200} rows={3} onFocus={() => setExpandedFocused(true)} onChange={(event) => updateNote(event.target.value)} />
+      {(expanded || showSuggestions) && (
+        <div className={styles.notePopover}>
+          {expanded && (
+            <div className={styles.noteExpansion}>
+              <textarea aria-label="長いメモを編集" role="combobox" aria-autocomplete="list" aria-expanded={showSuggestions} aria-controls={listId} aria-activedescendant={showSuggestions && active >= 0 ? `${listId}-${active}` : undefined} value={note} maxLength={200} rows={3} onFocus={() => setExpandedFocused(true)} onChange={(event) => updateNote(event.target.value)} />
+            </div>
+          )}
+          {showSuggestions && (
+            <ul id={listId} className={styles.noteSuggestions} role="listbox" aria-label="過去のメモ">
+              {candidates.map((candidate, index) => (
+                <li key={candidate} id={`${listId}-${index}`} role="option" aria-selected={active === index}
+                  onPointerDown={event => event.preventDefault()}
+                  onClick={() => {
+                    onChange(candidate);
+                    setSuggesting(false);
+                    setActive(-1);
+                  }}>{candidate}</li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
     </div>
