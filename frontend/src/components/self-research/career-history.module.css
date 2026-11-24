@@ -79,3 +79,17 @@
   .root h3 { font-size: 17px; }
   .facts > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
+
+.resizableField { min-width: 0; margin-bottom: 18px; }
+.textareaHeading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; }
+.formBody .textareaHeading label { margin: 0; }
+.sizeButtons { display: inline-flex; gap: 4px; }
+.root .sizeButtons button { min-height: 32px; padding: 4px 10px; font-size: 12px; }
+.root .sizeButtons button[aria-pressed="true"] { color: #173f6b; background: #e0edfb; border-color: #7fa4cd; font-weight: 700; }
+.formBody textarea.resizableTextarea { resize: none; overflow-y: auto; }
+.formBody textarea.resizableTextarea[data-size="full"] { overflow-y: hidden; }
+
+.projectBlocks { margin: 24px 0; }
+.projectBlock { border: 1px solid #c4d3e4; border-radius: 6px; background: #fff; padding: 16px; margin-bottom: 16px; min-width: 0; }
+.projectBlock fieldset { min-width: 0; border: 0; border-top: 1px solid #d5dfeb; padding: 16px 0 6px; margin: 20px 0 14px; }
+.projectBlock > .cardHeading { margin-bottom: 12px; }

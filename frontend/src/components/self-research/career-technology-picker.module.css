@@ -1,0 +1,56 @@
+.field { min-width: 0; margin-bottom: 14px; }
+.field .label { margin-bottom: 0; font-size: 14px; font-weight: 600; color: #304d6b; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px; margin-top: 7px; }
+.hint { color: #62758a; font-size: 12px; line-height: 1.6; }
+.dialog { width: min(720px, calc(100% - 28px)); max-height: calc(100dvh - 36px); margin: auto; padding: 0; border: 1px solid #aebfd3; border-radius: 8px; background: #fff; color: #233e5c; box-shadow: 0 12px 44px #10233f26; }
+.dialog[open] { display: flex; flex-direction: column; }
+.dialog::backdrop { background: #10233f66; }
+.heading { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 14px; padding: 18px 22px; border-bottom: 1px solid #d4dfeb; }
+.dialog .heading h2 { margin: 0; font-size: 20px; line-height: 1.5; }
+.body { padding: 18px 22px; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+.description { margin: 0 0 16px; color: #536b82; line-height: 1.8; font-size: 14px; }
+.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 12px; min-width: 0; padding: 0; margin: 0; border: 0; }
+.dialog .choices .choice { display: flex; align-items: center; gap: 9px; min-height: 44px; margin: 0; padding: 8px 10px; border: 1px solid #d5e0ec; border-radius: 5px; background: #f8fafc; font-size: 14px; font-weight: 500; line-height: 1.5; cursor: pointer; overflow-wrap: anywhere; }
+.dialog .choices .choice:hover { background: #edf4fc; }
+.dialog .choices .choice:has(input:checked) { background: #eaf2fc; border-color: #9bb6d4; }
+.dialog .choices .choice:has(input:focus-visible) { outline: 2px solid #316da8; outline-offset: 2px; }
+.dialog .choices .choice:has(input:disabled) { opacity: .6; cursor: default; }
+.choice input { flex: 0 0 auto; width: 18px; height: 18px; margin: 0; accent-color: #22598e; }
+.custom { padding-top: 16px; margin-top: 16px; border-top: 1px solid #d5e0ec; }
+.dialog .custom h3 { margin: 0; font-size: 14px; }
+.custom p { margin: 6px 0 10px; color: #62758a; font-size: 13px; line-height: 1.7; }
+.custom ul { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0; }
+.custom li { max-width: 100%; padding: 3px 8px; border-radius: 4px; background: #edf2f8; color: #355b7e; font-size: 13px; overflow-wrap: anywhere; }
+.count { color: #62758a; font-size: 13px; line-height: 1.7; margin: 16px 0 0; }
+.error { margin: 8px 0 0; font-size: 13px; line-height: 1.7; color: #973344; }
+.footer { flex-shrink: 0; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 14px 22px; border-top: 1px solid #d4dfeb; background: #f8fafc; }
+.footer button { min-width: 90px; }
+.footer button.apply { background: #173f6b; border-color: #173f6b; color: #fff; }
+.footer button.apply:hover { background: #235383; }
+@media (max-width: 500px) {
+  .choices { grid-template-columns: minmax(0, 1fr); }
+  .heading, .body { padding: 15px; }
+  .footer { padding: 12px 15px; }
+  .dialog .heading h2 { font-size: 18px; }
+}
+.skillHeading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.field .skillHeading h3 { font-size: 15px; margin: 0; }
+.selectedGroup { margin: 12px 0; }
+.selectedGroup h4 { margin: 0 0 6px; font-size: 13px; color: #536b82; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.tags li { display: flex; align-items: center; gap: 5px; max-width: 100%; border: 1px solid #c7d7e8; border-radius: 5px; background: #edf3fa; padding: 2px 4px 2px 9px; font-size: 13px; overflow-wrap: anywhere; }
+.field .tags button { padding: 1px 6px; min-width: 28px; min-height: 28px; border: 0; background: transparent; color: #435e7b; font-size: 18px; }
+.search { padding: 14px 22px 10px; border-bottom: 1px solid #d4dfeb; flex-shrink: 0; }
+.search label { font-size: 13px; }
+.search p { margin: 8px 0 0; color: #536b82; font-size: 13px; }
+.dialog .category { border: 0; margin: 0 0 22px; padding: 0; min-width: 0; }
+.dialog .category legend { margin-bottom: 10px; font-size: 14px; font-weight: 700; color: #304d6b; }
+.customInputs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: 10px; margin-top: 10px; }
+.dialog .customInputs label { display: block; font-size: 13px; }
+.customInputs input, .customInputs select { min-width: 0; width: 100%; }
+.footer .hint { flex: 1 1 160px; align-self: center; }
+@media (max-width: 500px) {
+  .search { padding: 12px 15px; }
+  .customInputs { grid-template-columns: minmax(0, 1fr); }
+  .field .tags button { min-width: 34px; min-height: 34px; }
+}
