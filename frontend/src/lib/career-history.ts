@@ -28,6 +28,7 @@ export type CareerProject = CareerDates & {
   databases: string[];
   infrastructure: string[];
   tools: string[];
+  skillCategories?: Record<string, string[]>;
   achievements: string;
   innovations: string;
   challenges: string;
@@ -83,9 +84,19 @@ function dates(source: Record<string, unknown>): CareerDates {
 }
 function tags(value: unknown, label: string): string[] {
   if (value === undefined) return [];
-  if (!Array.isArray(value) || value.length > 50) throw new Error(`${label}は50件以内で入力してください。`);
+  if (!Array.isArray(value)) throw new Error(`${label}の形式が正しくありません。`);
   const result = value.map(item => text(item, label, 120, true).trim());
   return [...new Set(result)];
+}
+function skillCategories(value: unknown): Record<string, string[]> | undefined {
+  if (value === undefined) return undefined;
+  const source = object(value);
+  const entries: [string, string[]][] = [];
+  for (const [key, values] of Object.entries(source)) {
+    if (!key.trim() || key !== key.trim() || key.length > 120) throw new Error('スキルカテゴリの形式が正しくありません。');
+    entries.push([key, tags(values, '使用スキル')]);
+  }
+  return Object.fromEntries(entries);
 }
 export function parseCareerCompany(value: unknown): CareerCompany {
   const source = object(value);
@@ -97,6 +108,7 @@ export function parseCareerProject(value: unknown): CareerProject {
   const source = object(value);
   const phases = tags(source.phases, '担当工程');
   if (phases.some(phase => !CAREER_PHASES.includes(phase as CareerPhase))) throw new Error('担当工程の指定が正しくありません。');
+  const categories = skillCategories(source.skillCategories);
   const teamSize = source.teamSize ?? null;
   if (teamSize !== null && (typeof teamSize !== 'number' || !Number.isSafeInteger(teamSize) || teamSize < 1 || teamSize > 100000)) throw new Error('チーム人数は1〜100,000の整数で入力してください。');
   return {
@@ -105,6 +117,7 @@ export function parseCareerProject(value: unknown): CareerProject {
     phases: phases as CareerPhase[], role: text(source.role, '役割・ポジション', 200), teamSize,
     languages: tags(source.languages, '使用言語'), frameworks: tags(source.frameworks, 'フレームワーク'),
     databases: tags(source.databases, 'データベース'), infrastructure: tags(source.infrastructure, 'クラウド・インフラ'), tools: tags(source.tools, '開発ツール'),
+    ...(categories === undefined ? {} : { skillCategories: categories }),
     achievements: text(source.achievements, '成果・実績'), innovations: text(source.innovations, '工夫したこと'),
     challenges: text(source.challenges, '課題・苦労したこと'), learnings: text(source.learnings, '学んだこと'), notes: text(source.notes, '備考'),
   };
@@ -152,6 +165,23 @@ export function mergeCareerSnapshots(existing: CareerSnapshot, incoming: CareerS
   const next = parseCareerSnapshot(incoming);
   const merge = <T extends { id: string }>(old: T[], added: T[]) => [...new Map([...old, ...added].map(record => [record.id, record])).values()];
   return parseCareerSnapshot({ schemaVersion: 1, companies: merge(current.companies, next.companies), projects: merge(current.projects, next.projects) });
+}
+/** Atomically replace one company's draft and all its projects; preserve unrelated records. */
+export function saveCareerCompanyWithProjects(value: CareerSnapshot, company: CareerCompany, projects: readonly CareerProject[]): CareerSnapshot {
+  const snapshot = parseCareerSnapshot(value);
+  const nextCompany = parseCareerCompany(company);
+  const nextProjects = projects.map(parseCareerProject);
+  if (nextProjects.some(project => project.companyId !== nextCompany.id)) throw new Error('案件の勤務先が編集中の勤務先と一致しません。');
+  const otherProjects = snapshot.projects.filter(project => project.companyId !== nextCompany.id);
+  const otherIds = new Set(otherProjects.map(project => project.id));
+  if (nextProjects.some(project => otherIds.has(project.id))) throw new Error('ほかの勤務先・独立案件と同じIDの案件は追加できません。');
+  return parseCareerSnapshot({
+    schemaVersion: 1,
+    companies: snapshot.companies.some(item => item.id === nextCompany.id)
+      ? snapshot.companies.map(item => item.id === nextCompany.id ? nextCompany : item)
+      : [...snapshot.companies, nextCompany],
+    projects: [...otherProjects, ...nextProjects],
+  });
 }
 /** Removing a company preserves its projects as independent records. */
 export function removeCareerCompany(value: CareerSnapshot, companyId: string): CareerSnapshot {
