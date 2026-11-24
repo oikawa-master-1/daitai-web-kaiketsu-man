@@ -6,10 +6,10 @@ import { useUnsavedChanges } from '@/lib/use-unsaved-changes';
 import {
   CAREER_STORAGE_KEY, MAX_CAREER_BACKUP_BYTES, emptyCareerSnapshot, parseCareerStorage,
   serializeCareerSnapshot, createCareerBackup, parseCareerBackup, mergeCareerSnapshots,
-  removeCareerCompany, removeCareerProject, sortCareerEntries,
+  removeCareerCompany, removeCareerProject, sortCareerEntries, saveCareerCompanyWithProjects,
   type CareerSnapshot, type CareerCompany, type CareerProject,
 } from '@/lib/career-history';
-import { CareerFields, type CareerDraft } from './career-forms';
+import { CareerFields, createCareerProject, type CareerDraft } from './career-forms';
 import styles from './career-history.module.css';
 
 // A browser Back/Forward navigation may unmount the form. Keep only its unsaved
@@ -117,20 +117,22 @@ export function CareerHistory() {
   }
   function newCompany() {
     const now = new Date().toISOString();
-    start({ type: 'company', value: { id: crypto.randomUUID(), name: '', employmentType: '', startMonth: '', endMonth: '', current: false, department: '', position: '', business: '', notes: '', createdAt: now, updatedAt: now } });
+    start({ type: 'company', projects: [], value: { id: crypto.randomUUID(), name: '', employmentType: '', startMonth: '', endMonth: '', current: false, department: '', position: '', business: '', notes: '', createdAt: now, updatedAt: now } });
   }
-  function newProject(companyId: string | null = null) {
-    const now = new Date().toISOString();
-    start({ type: 'project', value: { id: crypto.randomUUID(), companyId, name: '', startMonth: '', endMonth: '', current: false, overview: '', responsibilities: '', phases: [], role: '', teamSize: null, languages: [], frameworks: [], databases: [], infrastructure: [], tools: [], achievements: '', innovations: '', challenges: '', learnings: '', notes: '', createdAt: now, updatedAt: now } });
+  function editCompany(company: CareerCompany, addProject = false) {
+    start({ type: 'company', value: structuredClone(company), projects: [...structuredClone(snapshot.projects.filter(project => project.companyId === company.id)), ...(addProject ? [createCareerProject(company.id)] : [])] });
   }
   function save(event: FormEvent) {
     event.preventDefault(); if (!draft) return;
-    const updated = { ...draft.value, updatedAt: new Date().toISOString() };
-    const next = draft.type === 'company'
-      ? { ...snapshot, companies: [...snapshot.companies.filter(item => item.id !== updated.id), updated as CareerCompany] }
-      : { ...snapshot, projects: [...snapshot.projects.filter(item => item.id !== updated.id), updated as CareerProject] };
-    if (!persist(next)) return;
-    setDraft(null); setStatus('このブラウザ内に保存しました。'); setScrollTarget('list');
+    try {
+      const now = new Date().toISOString();
+      const updated = { ...draft.value, updatedAt: now };
+      const next = draft.type === 'company'
+        ? saveCareerCompanyWithProjects(snapshot, updated as CareerCompany, draft.projects.map(project => ({ ...project, updatedAt: snapshot.projects.find(saved => saved.id === project.id) && JSON.stringify(snapshot.projects.find(saved => saved.id === project.id)) === JSON.stringify(project) ? project.updatedAt : now })))
+        : { ...snapshot, projects: [...snapshot.projects.filter(item => item.id !== updated.id), updated as CareerProject] };
+      if (!persist(next)) return;
+      setDraft(null); setStatus('このブラウザ内に保存しました。'); setScrollTarget('list');
+    } catch (cause) { setError(`保存できませんでした。入力内容は保持しています。${messageOf(cause)}`); }
   }
   function cancel() { if (mayLeaveDraft()) { setDraft(null); setError(''); setStatus('編集をキャンセルしました。'); setScrollTarget('list'); } }
   function deleteCompany(company: CareerCompany) {
@@ -183,7 +185,7 @@ export function CareerHistory() {
 
   return <div className={styles.root}>
     <p className={styles.storageNote}><Icon name="info" size={19} />データはこのブラウザ内に保存します。別端末との自動同期はありません。大切な経歴はJSONでバックアップしてください。</p>
-    <div className={styles.toolbar} aria-label="職務経歴の操作"><button className={styles.primary} disabled={!ready || invalid || busy} onClick={newCompany}>＋ 勤務先を追加</button><button disabled={!ready || invalid || busy} onClick={() => newProject()}>＋ 独立した案件を追加</button><span className={styles.count}>{snapshot.companies.length}勤務先・{snapshot.projects.length}案件</span></div>
+    <div className={styles.toolbar} aria-label="職務経歴の操作"><button className={styles.primary} disabled={!ready || invalid || busy} onClick={newCompany}>勤務先を追加</button><span className={styles.count}>{snapshot.companies.length}勤務先・{snapshot.projects.length}案件</span></div>
     {!ready && <p role="status">このブラウザの職務経歴を読み込んでいます…</p>}
     {error && !draft && <p role="alert" className={styles.error}>{error}</p>}
     <p role="status" className={styles.status}>{status}</p>
@@ -191,8 +193,8 @@ export function CareerHistory() {
       <form onSubmit={save}><fieldset disabled={busy} className={styles.formBody}><CareerFields key={`${draft.type}:${draft.value.id}`} draft={draft} setDraft={setDraft} companies={companies} />{error && <p role="alert" className={styles.error}>{error}</p>}<div className={styles.actions}><button type="submit" className={styles.primary}>保存</button><button type="button" onClick={cancel}>キャンセル</button><span className={styles.hint}>{dirty ? '未保存の変更があります' : ''}</span></div></fieldset></form>
     </section>}
     <section ref={list} className={styles.timeline} aria-labelledby="career-list-heading"><div className={styles.listHeading}><h2 id="career-list-heading" tabIndex={-1}>職務経歴の一覧</h2><label>開始年月の順序<select value={order} onChange={e => setOrder(e.target.value as 'asc' | 'desc')}><option value="desc">新しい順</option><option value="asc">古い順</option></select></label></div>
-      {ready && !companies.length && !projects.length && <div className={styles.empty}><Icon name="briefcase" size={36} /><h3>これまでの経験を、少しずつ整理しましょう。</h3><p>まずは勤務先や屋号を登録し、その下に担当した案件を追加できます。勤務先を登録せず、案件だけを残すこともできます。</p></div>}
-      {companies.map(company => <article className={styles.company} key={company.id}><header className={styles.cardHeading}><div><h3><Icon name="briefcase" size={21} />{company.name}</h3><p className={styles.period}>{period(company)}{company.employmentType ? ` ／ ${company.employmentType}` : ''}</p></div><div className={styles.actions}><button disabled={busy} onClick={() => newProject(company.id)}>＋ 案件を追加</button><button disabled={busy} onClick={() => start({ type: 'company', value: structuredClone(company) })}>勤務先を編集</button></div></header>
+      {ready && !companies.length && !projects.length && <div className={styles.empty}><Icon name="briefcase" size={36} /><h3>これまでの経験を、少しずつ整理しましょう。</h3><p>まずは「勤務先を追加」から会社や屋号を登録し、その勤務先の「案件を追加」から担当した案件を登録してください。1つの勤務先に複数の案件をまとめられます。</p></div>}
+      {companies.map(company => <article className={styles.company} key={company.id}><header className={styles.cardHeading}><div><h3><Icon name="briefcase" size={21} />{company.name}</h3><p className={styles.period}>{period(company)}{company.employmentType ? ` ／ ${company.employmentType}` : ''}</p></div><div className={styles.actions}><button disabled={busy} onClick={() => editCompany(company, true)}>＋ 案件を追加</button><button disabled={busy} onClick={() => editCompany(company)}>勤務先を編集</button></div></header>
         {(company.department || company.position) && <p>{[company.department, company.position].filter(Boolean).join(' ／ ')}</p>}
         {(company.business || company.notes) && <details className={styles.companyDetails}><summary>勤務先の詳細</summary><DetailText title="事業内容" value={company.business} /><DetailText title="備考" value={company.notes} /></details>}
         <div className={styles.projects}>{projects.filter(project => project.companyId === company.id).map(projectCard)}{!projects.some(project => project.companyId === company.id) && <p className={styles.hint}>案件はまだありません。「案件を追加」から登録できます。</p>}</div>

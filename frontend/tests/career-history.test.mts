@@ -4,7 +4,7 @@ import {
   CAREER_PHASES, EMPLOYMENT_TYPES, MAX_CAREER_BYTES, MAX_CAREER_BACKUP_BYTES, MAX_CAREER_COMPANIES, MAX_CAREER_PROJECTS,
   createCareerBackup, emptyCareerSnapshot, mergeCareerSnapshots, parseCareerBackup,
   parseCareerCompany, parseCareerProject, parseCareerSnapshot, parseCareerStorage,
-  removeCareerCompany, removeCareerProject, serializeCareerSnapshot, sortCareerEntries,
+  removeCareerCompany, removeCareerProject, saveCareerCompanyWithProjects, serializeCareerSnapshot, sortCareerEntries,
   type CareerCompany, type CareerProject, type CareerSnapshot,
 } from '../src/lib/career-history.ts';
 
@@ -52,13 +52,13 @@ test('年月の境界・継続中フラグ・必須名を検証し、任意項�
   assert.equal(p.overview, '');
 });
 
-test('技術タグの空白・重複を整理し、件数・文字数・工程・チーム人数の異常を拒否する', () => {
+test('技術タグの空白・重複を整理し、固定件数制限なしで文字数・工程・チーム人数を検証する', () => {
   assert.deepEqual(parseCareerProject({ ...project(), languages: [' Python ', 'Python', 'TypeScript'] }).languages, ['Python', 'TypeScript']);
-  assert.equal(parseCareerProject({ ...project(), languages: Array.from({ length: 50 }, (_, n) => `言語${n}`) }).languages.length, 50);
+  assert.equal(parseCareerProject({ ...project(), languages: Array.from({ length: 101 }, (_, n) => `言語${n}`) }).languages.length, 101);
   assert.equal(parseCareerProject({ ...project(), languages: ['技'.repeat(120)] }).languages[0].length, 120);
   for (const teamSize of [1, 100000, null]) assert.equal(parseCareerProject({ ...project(), teamSize }).teamSize, teamSize);
   for (const teamSize of [0, -1, 1.1, 100001, NaN, Infinity, '5']) assert.throws(() => parseCareerProject({ ...project(), teamSize }));
-  for (const languages of ['Python', [''], [' '], [null], ['技'.repeat(121)], Array.from({ length: 51 }, (_, n) => `言語${n}`)]) assert.throws(() => parseCareerProject({ ...project(), languages }));
+  for (const languages of ['Python', [''], [' '], [null], ['技'.repeat(121)]]) assert.throws(() => parseCareerProject({ ...project(), languages }));
   assert.throws(() => parseCareerProject({ ...project(), phases: ['未定義の工程'] }));
   assert.throws(() => parseCareerCompany({ ...company(), employmentType: '未定義' }));
   assert.equal(parseCareerProject({ ...project(), responsibilities: '文'.repeat(10000) }).responsibilities.length, 10000);
@@ -144,4 +144,56 @@ test('2MBちょうどの保存データはバックアップの付帯情報を�
   assert.throws(() => parseCareerSnapshot(oversizedSnapshot), /2MB/);
   assert.throws(() => parseCareerBackup({ ...backup, data: oversizedSnapshot }), /2MB/);
   assert.throws(() => parseCareerBackup({ ...createCareerBackup(emptyCareerSnapshot(), stamp), ignored: 'x'.repeat(MAX_CAREER_BACKUP_BYTES) }), /4MB/);
+});
+
+
+test('勤務先と複数案件をまとめて追加・編集・削除し、他社・独立案件と元データを保持する', () => {
+  const existing: CareerSnapshot = { schemaVersion: 1, companies: [company(), company('company-2')], projects: [project(), project('removed'), project('other', 'company-2'), project('independent', null)] };
+  const before = JSON.stringify(existing);
+  const draftCompany = { ...company(), name: '編集した勤務先' };
+  const drafts = [{ ...project(), overview: '改行\n  維持', languages: ['Python'] }, project('new-1'), project('new-2')];
+  const draftsBefore = JSON.stringify({ draftCompany, drafts });
+  const saved = saveCareerCompanyWithProjects(existing, draftCompany, drafts);
+  assert.equal(saved.companies.find(c => c.id === 'company-1')?.name, '編集した勤務先');
+  assert.deepEqual(saved.projects.filter(p => p.companyId === 'company-1').map(p => p.id), ['project-1', 'new-1', 'new-2']);
+  assert.equal(saved.projects.find(p => p.id === 'project-1')?.overview, '改行\n  維持');
+  assert.deepEqual(saved.projects.find(p => p.id === 'other'), existing.projects.find(p => p.id === 'other'));
+  assert.deepEqual(saved.projects.find(p => p.id === 'independent'), existing.projects.find(p => p.id === 'independent'));
+  assert.equal(JSON.stringify(existing), before);
+  assert.equal(JSON.stringify({ draftCompany, drafts }), draftsBefore);
+  assert.deepEqual(parseCareerStorage(serializeCareerSnapshot(saved)), saved);
+  const cleared = saveCareerCompanyWithProjects(saved, draftCompany, []);
+  assert.equal(cleared.projects.filter(p => p.companyId === 'company-1').length, 0);
+  assert.equal(cleared.projects.length, 2);
+  const newCompany = company('company-3');
+  assert.equal(saveCareerCompanyWithProjects(existing, newCompany, [project('new-3', 'company-3')]).companies.length, 3);
+  assert.equal(saveCareerCompanyWithProjects(emptyCareerSnapshot(), newCompany, []).projects.length, 0);
+});
+
+test('一括保存は案件IDの衝突・重複・所属不正・入力不備を拒否し元データを変更しない', () => {
+  const existing: CareerSnapshot = { schemaVersion: 1, companies: [company(), company('company-2')], projects: [project(), project('other', 'company-2'), project('independent', null)] };
+  const before = JSON.stringify(existing);
+  for (const drafts of [
+    [project('other')], [project('independent')], [project(), project()],
+    [project('wrong', 'company-2')], [project('wrong', null)],
+    [{ ...project(), name: '' }], [{ ...project(), languages: ['x'.repeat(121)] }],
+  ]) assert.throws(() => saveCareerCompanyWithProjects(existing, company(), drafts));
+  assert.throws(() => saveCareerCompanyWithProjects(existing, { ...company(), name: '' }, []));
+  assert.equal(JSON.stringify(existing), before);
+});
+
+test('任意のスキル分類を旧データ互換のまま保持し、分類とタグの不正値を検証する', () => {
+  const legacy = project();
+  assert.equal(Object.hasOwn(legacy, 'skillCategories'), false);
+  const skillCategories = { os: [' Linux ', 'Linux'], future: Array.from({ length: 101 }, (_, n) => `独自技術${n}`) };
+  const data: CareerSnapshot = { schemaVersion: 1, companies: [company()], projects: [{ ...legacy, languages: ['Python'], skillCategories }] };
+  const before = JSON.stringify(data);
+  const parsed = parseCareerSnapshot(data);
+  assert.deepEqual(parsed.projects[0].skillCategories?.os, ['Linux']);
+  assert.equal(parsed.projects[0].skillCategories?.future.length, 101);
+  assert.deepEqual(parseCareerBackup(createCareerBackup(parsed, stamp)).data, parsed);
+  assert.equal(JSON.stringify(data), before);
+  for (const invalid of [null, [], { ' ': [] }, { ' os': [] }, { os: 'Linux' }, { os: [''] }, { os: ['x'.repeat(121)] }]) {
+    assert.throws(() => parseCareerProject({ ...legacy, skillCategories: invalid }));
+  }
 });
