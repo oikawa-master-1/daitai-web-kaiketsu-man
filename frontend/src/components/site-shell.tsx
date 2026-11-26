@@ -14,7 +14,7 @@ const SIDEBAR_STORAGE_KEY = 'web-kaiketsu.sidebar-open';
 const TOOL_ORDER_STORAGE_KEY = 'web-kaiketsu.sidebar-tool-order';
 const DEFAULT_TOOL_ORDER = completeSidebarToolOrder(
   [
-    'memo', 'calendar', 'expense', 'work-quest', 'text-format', 'json-format',
+    'memo', 'markdown-editor', 'calendar', 'expense', 'work-quest', 'text-format', 'json-format',
     'password-generator', 'file-diff', 'base64', 'uuid-generator', 'jwt-decode',
     'sql-format', 'yaml-format', 'study-vault', 'roulette', 'lunch-court', 'ascii-art',
   ],

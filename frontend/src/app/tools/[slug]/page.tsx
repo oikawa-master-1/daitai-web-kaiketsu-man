@@ -24,7 +24,11 @@ import { YamlFormatTool } from "@/components/tools/yaml-format-tool";
 import { LunchCourtTool } from "@/components/tools/lunch-court-tool";
 import { WorkQuestTool } from "@/components/tools/work-quest-tool";
 
+import { MarkdownEditorTool } from '@/components/tools/markdown-editor-tool';
+import { markdownGuide } from '@/lib/markdown-guide';
+
 const IMPLEMENTATIONS = {
+  'markdown-editor': MarkdownEditorTool,
   memo: MemoTool,
   calendar: CalendarTool,
   expense: ExpenseTool,
@@ -45,7 +49,7 @@ const IMPLEMENTATIONS = {
 };
 
 type Props = { params: Promise<{ slug: string }> };
-const guides = { ...everydayToolGuides, ...developerToolGuides } satisfies Record<
+const guides = { ...everydayToolGuides, ...developerToolGuides, 'markdown-editor': markdownGuide } satisfies Record<
   Exclude<keyof typeof IMPLEMENTATIONS, 'memo'>, ToolGuideContent
 >;
 
