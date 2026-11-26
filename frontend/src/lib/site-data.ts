@@ -1,4 +1,4 @@
-export type IconName = "search" | "menu" | "close" | "chevrons-left" | "chevrons-right" | "expand" | "shrink" | "arrow-right" | "briefcase" | "home" | "grid" | "check" | "info" | "memo" | "calendar" | "expense" | "text" | "json" | "book" | "code" | "roulette" | "ascii-art" | "password" | "file-diff" | "base64" | "uuid" | "jwt" | "sql" | "yaml" | "lunch-court" | "work-quest";
+export type IconName = "search" | "menu" | "close" | "chevrons-left" | "chevrons-right" | "expand" | "shrink" | "arrow-right" | "briefcase" | "home" | "grid" | "check" | "info" | "memo" | "calendar" | "expense" | "text" | "json" | "book" | "code" | "roulette" | "ascii-art" | "password" | "file-diff" | "base64" | "uuid" | "jwt" | "sql" | "yaml" | "lunch-court" | "work-quest" | "markdown-editor";
 export type CategoryId = (typeof CATEGORIES)[number]["id"];
 export type Tool = { slug: string; name: string; description: string; category: CategoryId; directoryOrder: number; icon: IconName; keywords: string[]; intro: string; tips: string[]; status: "available" | "coming-soon"; };
 export type Article = { slug: string; title: string; description: string; toolSlugs: [string, ...string[]]; sections: { heading: string; paragraphs: string[]; bullets?: string[] }[]; };
@@ -10,6 +10,7 @@ export const CATEGORIES = [
   { id: "learning", label: "学習・勉強" },
   { id: "random", label: "遊び・ランダム" },
   { id: "image", label: "画像・クリエイティブ" },
+  { id: "writing", label: "文書作成・テキスト編集" },
 ] as const;
 
 export const TOOLS: Tool[] = [
@@ -33,6 +34,12 @@ export const TOOLS: Tool[] = [
       "メモは10分ごと、またはサイト内のリンクで別ページへ移動するときに保存します。すぐに残したいときは「メモを保存」を押します。"
     ],
     "status": "available"
+  },
+  {
+    slug: 'markdown-editor', name: 'マークダウンエディタ', description: 'Markdown文書を作成・プレビューし、グループで管理。登録不要・無料でMDファイルの読み込み・書き出しに対応。',
+    category: 'writing', directoryOrder: 1, icon: 'markdown-editor', keywords: ['Markdown', 'マークダウン', 'MD', '文書', 'エディタ', 'プレビュー'],
+    intro: '技術文書や記事の下書きをMarkdownで編集し、文書とグループをブラウザ内で管理できます。',
+    tips: ['「新しい文書」で作成します。', '編集・プレビュー・分割を切り替えられます。', '文書は自動保存。大切な記録はMDやJSONで書き出してください。'], status: 'available',
   },
   {
     "slug": "calendar",
@@ -321,7 +328,7 @@ export const TOOLS: Tool[] = [
       "依頼書と進捗はブラウザ内に自動保存します。"
     ],
     "status": "available"
-  }
+  },
 ];
 
 export const ARTICLES: Article[] = [
