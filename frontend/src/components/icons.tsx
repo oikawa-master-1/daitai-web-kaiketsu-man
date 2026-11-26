@@ -10,6 +10,7 @@ const paths: Record<IconName, ReactNode> = {
   text: <><path d="M3 6h17M11.5 6v23M7 29h9M3 6v5M20 6v5M22 16h8M22 22h8M22 28h8"/></>,
   json: <><path d="M12 3H9C6 3 6 6 6 9v3c0 3-1 4-4 4 3 0 4 1 4 4v3c0 3 0 6 3 6h3M20 3h3c3 0 3 3 3 6v3c0 3 1 4 4 4-3 0-4 1-4 4v3c0 3 0 6-3 6h-3"/></>,
   book: <><path d="M16 7C11 3 6 3 2 5v23c4-2 9-2 14 2 5-4 10-4 14-2V5c-4-2-9-2-14 2ZM16 7v23"/></>,
+  'markdown-editor': <><path d="M5 3h15l7 7v19H5zM20 3v8h7M9 22v-7l4 4 4-4v7m3-5h4m-2-2v7m-2-2 2 2 2-2"/></>,
   search: <><circle cx="13" cy="13" r="9"/><path d="m20 20 9 9"/></>,
   menu: <path d="M4 8h24M4 16h24M4 24h24"/>,
   close: <path d="m7 7 18 18M25 7 7 25"/>,

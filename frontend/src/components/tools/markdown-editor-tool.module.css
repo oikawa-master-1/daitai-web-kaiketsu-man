@@ -1,0 +1,26 @@
+.tool { min-width: 0; }
+.workspace { display: grid; grid-template-columns: minmax(220px, 27%) minmax(0, 1fr); border: 1px solid #c6d5e4; border-radius: 5px; overflow: hidden; background: #fff; }
+.tool .sidebar { height: 840px; min-height: 0; }
+.editor { min-width: 0; height: 840px; padding: 16px; display: flex; flex-direction: column; overflow: hidden; }
+.editorFields { border: 0; padding: 0; margin: 0; min-width: 0; min-height: 0; flex: 1; display: flex; flex-direction: column; }
+.meta { display: grid; grid-template-columns: minmax(0, 2fr) minmax(140px, 1fr); gap: 12px; margin-bottom: 12px; }
+.meta label, .search, .backup > label { display: block; font-size: 13px; color: #304f70; font-weight: 600; }
+.meta input, .meta select, .search input, .backup select { display: block; width: 100%; min-width: 0; border: 1px solid #b8c9dc; background: #fff; color: #1c304b; border-radius: 4px; padding: 8px; font-size: 14px; line-height: 1.6; margin-top: 5px; }
+.search { margin: 12px 0 0; }
+.groupToggle { border: 0; background: none; padding: 4px 0; text-align: left; color: inherit; font: inherit; cursor: pointer; overflow-wrap: anywhere; }
+.editorFooter { flex-shrink: 0; padding-top: 12px; }
+.editorFooter p { font-size: 12px; line-height: 1.7; color: #60748a; margin: 8px 0 0; }
+.backup { border: 1px solid #c6d5e4; border-radius: 5px; padding: 18px; margin-top: 22px; background: #f8fafd; }
+.backup h2 { font-size: 18px; margin: 0 0 10px; color: #234b76; }
+.backup p { font-size: 13px; color: #60748a; }
+.backup > label { max-width: 300px; margin: 12px 0; }
+.mobileToggle { display: none; }
+@media (max-width: 1050px) { .meta { grid-template-columns: minmax(0, 1fr); gap: 8px; } .workspace { grid-template-columns: minmax(200px, 27%) minmax(0, 1fr); } }
+@media (max-width: 700px) {
+ .workspace { grid-template-columns: minmax(0, 1fr); }
+ .tool .sidebar { height: 360px; border-right: 0; border-bottom: 1px solid #cad9e8; }
+ .tool[data-list-open="false"] .sidebar { display: none; }
+ .mobileToggle { display: inline-flex; margin-bottom: 8px; }
+ .editor { height: auto; min-height: 800px; padding: 12px; }
+ .editorFields { min-height: 640px; }
+}
