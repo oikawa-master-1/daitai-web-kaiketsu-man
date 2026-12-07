@@ -1,0 +1,5 @@
+.notice { position: fixed; z-index: 70; right: max(20px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 10px; max-width: min(440px, calc(100vw - 32px)); padding: 12px 14px; border: 1px solid #b8cadc; border-radius: 6px; background: #f1f7fe; color: #193e6c; box-shadow: 0 3px 14px #152e521a; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.notice[hidden] { display: none; }
+.notice > span:first-child { font-weight: 700; }
+.notice button { flex-shrink: 0; align-self: flex-start; min-width: 32px; min-height: 32px; padding: 2px 6px; border: 0; background: transparent; color: inherit; font-size: 20px; }
+@media (max-width: 767px) { .notice { right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); } .notice button { min-width: 40px; min-height: 40px; } }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applyMarkdownAction, clampMarkdownRatio, safeMarkdownUrl, safeMarkdownImageUrl } from '../src/lib/markdown-editing.ts';
+import { markdownFitHeight, applyMarkdownAction, clampMarkdownRatio, safeMarkdownUrl, safeMarkdownImageUrl } from '../src/lib/markdown-editing.ts';
 
 test('選択範囲の装飾は前後と日本語の改行を壊さず、再入力位置を返す', () => {
   const result = applyMarkdownAction('前\n日本語の文\n後', 2, 5, 'bold');
@@ -35,4 +35,15 @@ test('危険なURLを拒否し、画像は明示されたHTTP(S)だけを候補�
   for (const safe of ['https://example.com/a?q=1', 'http://example.com', '/tools/memo/', '#section', 'mailto:example@example.com']) assert.equal(safeMarkdownUrl(safe), safe);
   assert.equal(safeMarkdownImageUrl('https://example.com/img.png'), 'https://example.com/img.png');
   for (const image of ['data:image/svg+xml,<svg/>', '/image.png', '//example.com/img.png', 'file:///image.png']) assert.equal(safeMarkdownImageUrl(image), '');
+});
+
+
+test('フィット高さはviewportとヘッダーから計算し、通常より広げず極小・不正値でも操作高さを保つ', () => {
+  const source = { normalHeight: 883, viewportHeight: 900, headerHeight: 64 };
+  assert.equal(markdownFitHeight(source), 820);
+  assert.deepEqual(source, { normalHeight: 883, viewportHeight: 900, headerHeight: 64 });
+  assert.equal(markdownFitHeight({ ...source, viewportHeight: 1400 }), 883);
+  assert.equal(markdownFitHeight({ ...source, viewportHeight: 100 }), 320);
+  assert.equal(markdownFitHeight({ normalHeight: NaN, viewportHeight: NaN, headerHeight: -1 }), 320);
+  assert.equal(markdownFitHeight({ ...source, normalHeight: 300 }), 300);
 });
