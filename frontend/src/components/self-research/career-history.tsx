@@ -44,7 +44,7 @@ export function CareerHistory() {
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [order, setOrder] = useState<'asc' | 'desc'>('desc');
-  const [detailId, setDetailId] = useState<string | null>(null);
+  const [detailIds, setDetailIds] = useState<Set<string>>(() => new Set());
   const [scrollTarget, setScrollTarget] = useState<'editor' | 'list' | null>(null);
   const editor = useRef<HTMLElement>(null);
   const list = useRef<HTMLElement>(null);
@@ -113,7 +113,7 @@ export function CareerHistory() {
   function mayLeaveDraft() { return !dirty || window.confirm('保存していない変更があります。変更を破棄して続けますか？'); }
   function start(next: CareerDraft) {
     if (!mayLeaveDraft()) return;
-    original.current = JSON.stringify(next); setDraft(next); setDetailId(null); setError(''); setStatus(''); setScrollTarget('editor');
+    original.current = JSON.stringify(next); setDraft(next); setError(''); setStatus(''); setScrollTarget('editor');
   }
   function newCompany() {
     const now = new Date().toISOString();
@@ -143,7 +143,7 @@ export function CareerHistory() {
   }
   function deleteProject(project: CareerProject) {
     if (!mayLeaveDraft() || !window.confirm(`「${project.name}」を削除しますか？この操作は元に戻せません。必要なら先にJSONを書き出してください。`)) return;
-    if (persist(removeCareerProject(snapshot, project.id))) { setDetailId(null); setDraft(null); setStatus('プロジェクトを削除しました。'); }
+    if (persist(removeCareerProject(snapshot, project.id))) { setDetailIds(current => { const next = new Set(current); next.delete(project.id); return next; }); setDraft(null); setStatus('プロジェクトを削除しました。'); }
   }
   function exportBackup() {
     try { downloadJson(createCareerBackup(snapshot), `web-kaiketsu-career-${new Date().toISOString().slice(0, 10)}.json`); setStatus('保存済みの職務経歴をJSONに書き出しました。編集中の内容は含みません。'); }
@@ -159,7 +159,7 @@ export function CareerHistory() {
       const next = mergeCareerSnapshots(snapshot, backup.data);
       if (!mayLeaveDraft()) return;
       if (!window.confirm(`勤務先${backup.data.companies.length}件・案件${backup.data.projects.length}件を読み込みます。同じIDの記録を更新し、それ以外の既存記録は残します。読み込みますか？`)) return;
-      if (persist(next)) { setDraft(null); setDetailId(null); setStatus('JSONをこのブラウザ内に読み込みました。'); setScrollTarget('list'); }
+      if (persist(next)) { setDraft(null); setStatus('JSONをこのブラウザ内に読み込みました。'); setScrollTarget('list'); }
     } catch (cause) { setError(`読み込めませんでした。既存データと入力内容は変更していません。${messageOf(cause)}`); }
     finally { setBusy(false); if (fileInput.current) fileInput.current.value = ''; }
   }
@@ -167,10 +167,10 @@ export function CareerHistory() {
   const companies = useMemo(() => sortCareerEntries(snapshot.companies, order), [snapshot.companies, order]);
   const projects = useMemo(() => sortCareerEntries(snapshot.projects, order), [snapshot.projects, order]);
   function projectCard(project: CareerProject) {
-    const expanded = detailId === project.id;
+    const expanded = detailIds.has(project.id);
     return <article className={styles.project} key={project.id}>
       <div className={styles.cardHeading}><div><h3>{project.name}</h3><p className={styles.period}>{period(project)}</p></div>
-        <button type="button" aria-expanded={expanded} aria-controls={`career-detail-${project.id}`} onClick={() => setDetailId(expanded ? null : project.id)}>{expanded ? '詳細を閉じる' : '詳細を見る'}</button></div>
+        <button type="button" aria-expanded={expanded} aria-controls={`career-detail-${project.id}`} onClick={() => setDetailIds(current => { const next = new Set(current); if (next.has(project.id)) next.delete(project.id); else next.add(project.id); return next; })}>{expanded ? '詳細を閉じる' : '詳細を見る'}</button></div>
       {(project.overview || project.responsibilities) && <p className={styles.summary}>{project.overview || project.responsibilities}</p>}
       <Tags values={[...new Set([...project.languages, ...project.frameworks, ...project.databases, ...project.infrastructure, ...project.tools])]} />
       {expanded && <div className={styles.detail} id={`career-detail-${project.id}`}>
