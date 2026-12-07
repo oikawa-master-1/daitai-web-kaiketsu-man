@@ -19,6 +19,7 @@ export function useMarkdownWorkspace() {
   const [ready, setReady] = useState(false);
   const [composing, setComposing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [saveNotice, setSaveNotice] = useState<{ sequence: number; text: string } | null>(null);
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState(false);
   const [viewError, setViewError] = useState('');
@@ -53,8 +54,8 @@ export function useMarkdownWorkspace() {
     const next = { ...current, ...change };
     draftRef.current = next; setDraft(next);
   }
-  async function flush(): Promise<boolean> {
-    if (pending.current) { if (!(await pending.current)) return false; return flush(); }
+  async function flush(automatic = false): Promise<boolean> {
+    if (pending.current) { if (!(await pending.current)) return false; return flush(automatic); }
     const current = draftRef.current;
     if (!ready || conflict) return false;
     if (!current || fingerprint(current) === cleanRef.current) { setError(''); return true; }
@@ -65,6 +66,7 @@ export function useMarkdownWorkspace() {
         const base = snapshotRef.current;
         await write({ ...base, documents: base.documents.map(doc => doc.id === savingDoc.id ? savingDoc : doc) });
         cleanRef.current = fingerprint(savingDoc); setClean(cleanRef.current);
+        setSaveNotice(previous => ({ sequence: (previous?.sequence ?? 0) + 1, text: automatic ? '文書を自動保存しました。' : '文書を保存しました。' }));
         if (fingerprint(draftRef.current) === fingerprint(current)) { draftRef.current = savingDoc; setDraft(savingDoc); }
         return true;
       } catch (cause) { setError(`保存できませんでした。編集中の内容は保持しています。${message(cause)}`); return false; }
@@ -72,13 +74,13 @@ export function useMarkdownWorkspace() {
     })();
     pending.current = task;
     const succeeded = await task;
-    if (succeeded && fingerprint(draftRef.current) !== cleanRef.current) return flush();
+    if (succeeded && fingerprint(draftRef.current) !== cleanRef.current) return flush(automatic);
     return succeeded;
   }
   useUnsavedChanges(dirty, flush);
   useEffect(() => {
     if (!ready || !dirty || error || conflict || composing) return;
-    const timer = window.setTimeout(() => { void flush(); }, 800);
+    const timer = window.setTimeout(() => { void flush(true); }, 800);
     return () => window.clearTimeout(timer);
   }, [draft, ready, dirty, error, conflict, composing]);
   useEffect(() => {
@@ -106,6 +108,6 @@ export function useMarkdownWorkspace() {
     try { const data = await loadMarkdownSnapshot(); const id = draftRef.current?.id; install(data); open(data.documents.find(doc => doc.id === id) ?? null); setReady(true); setError(''); setConflict(false); }
     catch (cause) { setError(message(cause)); }
   }
-  return { setComposing, getSnapshot: () => snapshotRef.current, snapshot, draft, view, setView, ready, saving, dirty, error, viewError, conflict, update, flush, select, mutate, reload };
+  return { setComposing, getSnapshot: () => snapshotRef.current, snapshot, draft, view, setView, ready, saving, saveNotice, dirty, error, viewError, conflict, update, flush, select, mutate, reload };
 }
 function message(cause: unknown) { return cause instanceof Error ? cause.message : 'ブラウザの保存設定・空き容量を確認してください。'; }
