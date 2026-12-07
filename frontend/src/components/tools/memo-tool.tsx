@@ -1,5 +1,7 @@
 'use client';
 
+import { OperationNotice } from './operation-notice';
+
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useRecords } from '@/lib/use-records';
 import { useUnsavedChanges } from '@/lib/use-unsaved-changes';
@@ -257,7 +259,8 @@ export function MemoTool() {
     {loading && <p className={styles.loading} role="status">メモを読み込んでいます…</p>}
     {storageError && <div className={styles.error} role="alert"><strong>保存領域を利用できません</strong><p>{storageError}</p><p>編集中の内容は画面に残しています。保存設定を確認し、再試行してください。</p><button className="button-secondary" disabled={busy} type="button" onClick={() => void run(async () => { await Promise.all([memos.reload(), groups.reload()]); return true; })}>保存領域を再確認</button></div>}
     {formError && <p className={styles.error} role="alert">{formError}</p>}
-    <p className={styles.status} role="status" aria-live="polite" hidden={!status}>{status}</p>
+    <p className={styles.status} role="status" aria-live="polite" hidden={!status || Boolean(notice)}>{notice ? '' : status}</p>
+    <OperationNotice message={formError || storageError ? '' : notice} />
 
     <div ref={workspaceRef} className={`${styles.workspaceFrame} ${fitWorkspace ? styles.fitted : ''}`}>
       <div className={styles.workspaceToolbar}>

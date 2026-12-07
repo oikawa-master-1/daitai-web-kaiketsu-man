@@ -60,3 +60,10 @@
   .pane .toolbar button, .pane .editActions button { min-height: 36px; padding: 6px 8px; }
   .preview { padding: 12px; }
 }
+
+[data-markdown-fit="true"] .pane { min-height: min-content; }
+[data-markdown-fit="true"] .panes { height: 120px; min-height: 120px; flex-basis: 120px; }
+[data-markdown-fit="true"] .pane .editorArea textarea { min-height: 80px; }
+@container markdown-pane (max-width: 560px) {
+  [data-markdown-fit="true"] .panes.split { height: 240px; min-height: 240px; flex-basis: 240px; grid-template-rows: minmax(120px, 1fr) minmax(120px, 1fr); }
+}
