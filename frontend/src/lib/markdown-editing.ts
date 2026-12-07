@@ -59,3 +59,9 @@ export function safeMarkdownImageUrl(raw: string): string {
   const safe = safeMarkdownUrl(raw);
   return /^https?:\/\//i.test(safe) ? safe : '';
 }
+/** Keep the normal workspace as an upper bound; tiny viewports use internal scrolling. */
+export function markdownFitHeight({ normalHeight, viewportHeight, headerHeight }: { normalHeight: number; viewportHeight: number; headerHeight: number }): number {
+  const header = Number.isFinite(headerHeight) && headerHeight >= 0 ? headerHeight : 0;
+  const available = Number.isFinite(viewportHeight) ? Math.max(320, viewportHeight - header - 16) : 320;
+  return Math.min(Number.isFinite(normalHeight) && normalHeight > 0 ? normalHeight : available, available);
+}

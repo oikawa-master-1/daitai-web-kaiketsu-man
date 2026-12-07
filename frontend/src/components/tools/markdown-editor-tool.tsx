@@ -1,7 +1,10 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import dynamic from 'next/dynamic';
+import { Icon } from '@/components/icons';
+import { markdownFitHeight } from '@/lib/markdown-editing';
+import { OperationNotice } from './operation-notice';
 import { MarkdownBackupConfirm } from './markdown-backup-confirm';
 import { MemoGroupSettings } from './memo-group-settings';
 import { validateMemoGroupName } from '@/lib/memo-utils';
@@ -30,9 +33,13 @@ export function MarkdownEditorTool() {
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const [message, setMessage] = useState('');
+  const [noticeRevision, setNoticeRevision] = useState(0);
   const [error, setError] = useState('');
   const [importGroup, setImportGroup] = useState('');
   const [listOpen, setListOpen] = useState(false);
+  const [fitted, setFitted] = useState(false);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const normalHeight = useRef(0);
   const files = useRef<HTMLInputElement>(null);
   const backup = useRef<HTMLInputElement>(null);
   const groups = useMemo(() => orderBy(snapshot.groups), [snapshot.groups]);
@@ -40,13 +47,47 @@ export function MarkdownEditorTool() {
   const sections = [{ id: '', name: '未分類', color: '#8293a6' }, ...groups].map(group => ({ ...group, docs: orderBy(snapshot.documents.filter(doc => (doc.groupId ?? '') === group.id)) }));
   const unavailable = !ready || busy || workspace.conflict;
   useEffect(() => { if (importGroup && !groups.some(group => group.id === importGroup)) setImportGroup(''); }, [groups, importGroup]);
+  useEffect(() => { if (workspace.saveNotice) setMessage(workspace.saveNotice.text); }, [workspace.saveNotice]);
   const currentGroup = settings ? snapshot.groups.find(group => group.id === settings) ?? null : null;
+  function toggleFit() {
+    if (!fitted && frameRef.current) normalHeight.current = frameRef.current.getBoundingClientRect().height;
+    setFitted(current => !current);
+  }
+  useLayoutEffect(() => {
+    if (!fitted) return;
+    const frame = frameRef.current;
+    if (!frame) return;
+    let scheduled = 0;
+    const resize = () => {
+      const mobile = window.matchMedia('(max-width: 700px)').matches;
+      if (mobile) { setFitted(false); return; }
+      const header = document.querySelector<HTMLElement>('.site-header')?.getBoundingClientRect().height ?? 0;
+      const viewport = window.visualViewport;
+      const top = (viewport?.offsetTop ?? 0) + header + 8;
+      const available = (viewport?.height ?? window.innerHeight) - header - 16;
+      frame.style.setProperty('--markdown-fit-height', `${markdownFitHeight({ normalHeight: normalHeight.current, viewportHeight: viewport?.height ?? window.innerHeight, headerHeight: header })}px`);
+      const bounds = frame.getBoundingClientRect();
+      if (bounds.top < top || bounds.bottom > top + available) {
+        window.scrollTo({ top: window.scrollY + bounds.top - top, behavior: 'instant' });
+      }
+    };
+    const schedule = () => { window.cancelAnimationFrame(scheduled); scheduled = window.requestAnimationFrame(resize); };
+    resize();
+    window.addEventListener('resize', schedule);
+    window.visualViewport?.addEventListener('resize', schedule);
+    return () => {
+      window.cancelAnimationFrame(scheduled);
+      window.removeEventListener('resize', schedule);
+      window.visualViewport?.removeEventListener('resize', schedule);
+      frame.style.removeProperty('--markdown-fit-height');
+    };
+  }, [fitted]);
   async function run(operation: () => Promise<boolean>) {
     if (lock.current) return false;
     lock.current = true; setBusy(true); setMessage(''); setError('');
     try { return await operation(); }
     catch (cause) { setError(cause instanceof Error ? cause.message : '操作を完了できませんでした。入力内容は保持しています。'); return false; }
-    finally { lock.current = false; setBusy(false); }
+    finally { lock.current = false; setBusy(false); setNoticeRevision(current => current + 1); }
   }
   async function createDocument(groupId = draft?.groupId ?? null) {
     return run(async () => {
@@ -68,12 +109,14 @@ export function MarkdownEditorTool() {
   async function saveGroup(group: MarkdownGroup) {
     return run(async () => {
       const name = validateMemoGroupName(group.name, snapshot.groups, group.id);
-      return workspace.mutate(current => ({ ...current, groups: current.groups.map(item => item.id === group.id ? { ...group, name } : item) }));
+      const saved = await workspace.mutate(current => ({ ...current, groups: current.groups.map(item => item.id === group.id ? { ...group, name } : item) }));
+      if (saved) setMessage('グループ設定を保存しました。');
+      return saved;
     });
   }
   async function deleteGroup() {
     if (!currentGroup || !window.confirm(`グループ「${currentGroup.name}」を削除しますか？文書は削除せず、未分類に移します。`)) return false;
-    return run(() => workspace.mutate(current => removeMarkdownGroup(current, currentGroup.id)));
+    return run(async () => { const saved = await workspace.mutate(current => removeMarkdownGroup(current, currentGroup.id)); if (saved) setMessage('グループを削除しました。文書は未分類に残しています。'); return saved; });
   }
   async function duplicate() {
     if (!draft) return;
@@ -89,7 +132,7 @@ export function MarkdownEditorTool() {
   }
   async function deleteDocument() {
     if (!draft || !window.confirm(`文書「${draft.title || '無題の文書'}」を削除しますか？必要なら先にMDを書き出してください。`)) return;
-    await run(() => workspace.mutate(current => ({ ...current, documents: current.documents.filter(doc => doc.id !== draft.id) }), null));
+    await run(async () => { const saved = await workspace.mutate(current => ({ ...current, documents: current.documents.filter(doc => doc.id !== draft.id) }), null); if (saved) setMessage('文書を削除しました。'); return saved; });
   }
   async function readMarkdown(selected: FileList | null) {
     if (!selected?.length) return;
@@ -119,8 +162,10 @@ export function MarkdownEditorTool() {
     <button className={`button-secondary ${styles.mobileToggle}`} type="button" aria-expanded={listOpen} aria-controls="markdown-document-list" onClick={() => setListOpen(!listOpen)}>{listOpen ? '文書一覧を閉じる' : '文書一覧を開く'}</button>
     {(error || workspace.error || workspace.viewError) && <div className={memo.error} role="alert">{error || workspace.error || workspace.viewError}{workspace.error && <div className={memo.actions}><button type="button" className="button-secondary" disabled={busy} onClick={() => { if (!workspace.dirty || window.confirm('未保存の入力を破棄して、保存済みの文書を読み直しますか？必要なら先にMDを書き出してください。')) void workspace.reload(); }}>保存済みデータを読み直す</button></div>}</div>}
     {!ready && !workspace.error && <p role="status">文書を読み込んでいます…</p>}
-    <p className={memo.status} role="status">{message}</p>
-    <div className={styles.workspace}>
+    <OperationNotice message={error || workspace.error ? '' : message} revision={noticeRevision + (workspace.saveNotice?.sequence ?? 0)} />
+    <div ref={frameRef} className={`${styles.workspaceFrame} ${fitted ? styles.fitted : ''}`} data-markdown-fit={fitted}>
+      <div className={styles.workspaceToolbar}><button type="button" className={`button-secondary ${styles.fitButton}`} aria-pressed={fitted} aria-controls="markdown-workspace" onClick={toggleFit}><Icon name={fitted ? 'shrink' : 'expand'} size={16} />{fitted ? '通常表示に戻す' : '画面にフィット'}</button></div>
+    <div id="markdown-workspace" className={styles.workspace}>
       <aside id="markdown-document-list" className={`${memo.listPane} ${styles.sidebar}`} aria-label="Markdown文書一覧とグループ">
         <div className={memo.listHeader}><h2>文書一覧</h2></div>
         <button type="button" className={`button-link ${memo.newMemo}`} disabled={unavailable} onClick={() => void createDocument()}>新しい文書</button>
@@ -141,8 +186,9 @@ export function MarkdownEditorTool() {
       <div className={styles.editor}>
         {draft ? <><fieldset disabled={busy} className={styles.editorFields}><div className={styles.meta}><label>文書タイトル<input maxLength={120} onCompositionStart={() => workspace.setComposing(true)} onCompositionEnd={() => workspace.setComposing(false)} value={draft.title} onChange={event => workspace.update({ title: event.target.value })} /></label><label>グループ<select value={draft.groupId ?? ''} onChange={event => workspace.update({ groupId: event.target.value || null, order: nextOrder(snapshot.documents.filter(doc => doc.groupId === (event.target.value || null))) })}><option value="">未分類</option>{groups.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}</select></label></div>
         <MarkdownEditorPane key={draft.id} onCompositionChange={workspace.setComposing} value={draft.body} onChange={body => workspace.update({ body })} mode={workspace.view.mode} onModeChange={mode => workspace.setView(view => ({ ...view, mode }))} ratio={workspace.view.ratio} onRatioChange={ratio => workspace.setView(view => ({ ...view, ratio }))} />
-        </fieldset><div className={styles.editorFooter}><div className={memo.actions}><button type="button" className="button-secondary" disabled={unavailable || workspace.conflict} onClick={() => void run(workspace.flush)}>保存</button><button type="button" className="button-secondary" onClick={() => download(draft.body, markdownFilename(draft.title))}>MDを書き出す</button><button type="button" className="button-secondary" disabled={unavailable} onClick={() => void duplicate()}>文書を複製</button><button type="button" className={memo.deleteButton} disabled={unavailable} onClick={() => void deleteDocument()}>文書を削除</button></div><p role="status">{Array.from(draft.body).length.toLocaleString()}文字 ／ {draft.body.split(/\r\n|\r|\n/).length.toLocaleString()}行 ／ {workspace.error ? '保存エラー' : workspace.saving ? '保存中…' : workspace.dirty ? '未保存' : '保存済み'}<br />最終保存：{new Date(draft.updatedAt).toLocaleString('ja-JP')}</p></div></> : <div className={memo.emptyEditor}><h2>Markdownで文書を作成しましょう</h2><p>一覧から文書を選ぶか、「新しい文書」を押してください。</p><p>変更は入力が止まってから約0.8秒後に自動保存します。</p></div>}
+        </fieldset><div className={styles.editorFooter}><div className={memo.actions}><button type="button" className="button-secondary" disabled={unavailable || workspace.conflict} onClick={() => void run(async () => { const saved = await workspace.flush(); if (saved) setMessage('文書を保存しました。'); return saved; })}>保存</button><button type="button" className="button-secondary" onClick={() => download(draft.body, markdownFilename(draft.title))}>MDを書き出す</button><button type="button" className="button-secondary" disabled={unavailable} onClick={() => void duplicate()}>文書を複製</button><button type="button" className={memo.deleteButton} disabled={unavailable} onClick={() => void deleteDocument()}>文書を削除</button></div><p role="status">{Array.from(draft.body).length.toLocaleString()}文字 ／ {draft.body.split(/\r\n|\r|\n/).length.toLocaleString()}行 ／ {workspace.error ? '保存エラー' : workspace.saving ? '保存中…' : workspace.dirty ? '未保存' : '保存済み'}<br />最終保存：{new Date(draft.updatedAt).toLocaleString('ja-JP')}</p></div></> : <div className={memo.emptyEditor}><h2>Markdownで文書を作成しましょう</h2><p>一覧から文書を選ぶか、「新しい文書」を押してください。</p><p>変更は入力が止まってから約0.8秒後に自動保存します。</p></div>}
       </div>
+    </div>
     </div>
     <section className={styles.backup}><h2>ファイルの読み込み・バックアップ</h2><p>Markdownは新しい文書として追加します。同名でも既存文書を上書きしません。</p><label>インポート先グループ<select value={importGroup} onChange={event => setImportGroup(event.target.value)}><option value="">未分類</option>{groups.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}</select></label><div className={memo.actions}><button type="button" className="button-secondary" disabled={unavailable} onClick={() => files.current?.click()}>MDを読み込む（複数可）</button><button type="button" className="button-secondary" disabled={unavailable} onClick={() => void run(async () => { if (!(await workspace.flush())) return false; download(JSON.stringify(createMarkdownBackup(workspace.getSnapshot()), null, 2), 'markdown-backup.json', 'application/json'); setMessage('文書とグループをJSONに書き出しました。'); return true; })}>JSONを書き出す</button><button type="button" className="button-secondary" disabled={unavailable} onClick={() => backup.current?.click()}>JSONを読み込む</button></div><input ref={files} type="file" accept=".md,.markdown" multiple hidden onChange={event => void readMarkdown(event.target.files)} /><input ref={backup} type="file" accept=".json,application/json" hidden onChange={event => void readBackup(event.target.files?.[0])} /><p>別端末との自動同期はありません。サイトデータを消すと保存済みの文書も消えます。</p></section>
     {pendingBackup && <MarkdownBackupConfirm groups={pendingBackup.groups.length} documents={pendingBackup.documents.length} busy={busy} error={error || workspace.error} onClose={() => setPendingBackup(null)} onConfirm={() => void run(async () => { const saved = await workspace.mutate(current => mergeMarkdownSnapshots(current, pendingBackup)); if (saved) { setMessage('Markdown文書のバックアップを読み込みました。'); setPendingBackup(null); } return saved; })} />}
