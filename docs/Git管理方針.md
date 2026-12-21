@@ -90,3 +90,20 @@ GitHubにはアプリ本体・開発用ソース・設計ドキュメントを�
 2026-11-03時点の採用方針はS3・CloudFront標準URLでのβ公開です。デプロイ・CI接続は未実施であり、pushだけで公開される設定はまだありません。[構成案](AWS構成案.md)・[残課題](残課題.md)を参照してください。
 
 過去資料ではAmplify Hostingとブランチ連動を候補にしていましたが、現在の採用方針ではありません。将来バックエンドを追加する場合の言語はPython、Lambda等の実行基盤は候補です。現時点のβにAPIは不要です。
+
+## 公開用のコミットメール設定（2026-12-21）
+
+コミットの作成者・コミッターのメールは、GitHubの「Settings → Emails」に表示される自分のnoreplyアドレスを使用する。GitHubのユーザー名だけを指定しても、コミットに保存されるメールは非公開にならない。
+
+新しくクローンした場合も、リポジトリ単位で設定する。下記のプレースホルダーは、GitHubに表示された自分の値に置き換える。
+
+```bash
+git config --local user.email "${GITHUB_NOREPLY_EMAIL}"
+git config --local user.useConfigOnly true
+git var GIT_AUTHOR_IDENT
+git var GIT_COMMITTER_IDENT
+```
+
+GitHub側ではメールの非公開設定と、プライベートメールが露出するコマンドラインpushのブロックを有効にする。Web上の編集・マージにもnoreplyを使用する。
+
+履歴を書き換えた場合はコミットIDが変わる。古いクローンを単純にmerge・pushすると元の履歴を戻してしまうため、未コミットの作業を別途保全したうえで新しくクローンすることを基本とする。ブランチのforce pushだけでは、過去のPR参照やGitHubのキャッシュから古いコミットが消えるとは限らない。公開前に別途確認し、必要な場合はGitHub Supportへ相談する。
